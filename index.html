@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>用地案件システム（仮称）試用キット</title>
+<style>
+  body{margin:0;background:#f4f6f8;color:#1c2733;font-family:"Yu Gothic UI","Meiryo",sans-serif;line-height:1.8}
+  main{max-width:720px;margin:0 auto;padding:32px 20px 56px}
+  h1{font-size:24px;margin:0 0 6px}
+  .lead{margin:0 0 24px;color:#4a5866}
+  .note{background:#fff8e1;border:1px solid #e6c200;border-radius:8px;padding:12px 16px;margin:0 0 28px}
+  ol{padding:0;margin:0;list-style:none;counter-reset:n}
+  ol>li{counter-increment:n;background:#fff;border:1px solid #d5dce3;border-radius:10px;padding:16px 18px 18px 60px;margin:0 0 14px;position:relative}
+  ol>li::before{content:counter(n);position:absolute;left:16px;top:16px;width:30px;height:30px;border-radius:50%;background:#1f5fa8;color:#fff;font-weight:bold;text-align:center;line-height:30px}
+  ol>li h2{font-size:17px;margin:0 0 4px}
+  ol>li p{margin:0 0 10px}
+  a.btn{display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:10px 20px;border-radius:8px;margin:2px 8px 2px 0}
+  a.btn.sub{background:#fff;color:#1f5fa8;border:1px solid #1f5fa8;font-weight:normal}
+  a.btn:hover,a.btn:focus{opacity:.85}
+  small{color:#4a5866}
+  footer{margin-top:28px;color:#4a5866;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>用地案件システム（仮称）試用キット</h1>
+  <p class="lead">操作手順書と画面を、実際に触って確かめてもらうためのページです。</p>
+
+  <div class="note">
+    中のデータは、事業名・人の名前・地番・金額まで、<b>すべて架空</b>です。<br>
+    入力した内容は、どこにも送られません。お使いの PC の中のファイルにだけ保存されます。<br>
+    ブラウザは <b>Windows の Edge か Chrome</b> を使ってください（Safari・Firefox・スマホでは、ファイルに保存できません）。
+  </div>
+
+  <ol>
+    <li>
+      <h2>試用キット一式を受け取る</h2>
+      <p>ダウンロードしたら、右クリック →「すべて展開」で、デスクトップに置いてください。</p>
+      <a class="btn" href="./%E7%94%A8%E5%9C%B0%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0_%E8%A9%A6%E7%94%A8%E3%82%AD%E3%83%83%E3%83%88.zip" download>試用キット一式（zip・約11MB）</a>
+    </li>
+    <li>
+      <h2>本システムを開く</h2>
+      <p>下のボタンで開きます。展開したフォルダの「用地案件システム」の中の index.html をダブルクリックしても同じです。</p>
+      <a class="btn" href="./%E7%94%A8%E5%9C%B0%E6%A1%88%E4%BB%B6%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0/index.html">本システムを開く</a>
+    </li>
+    <li>
+      <h2>試用データを開く</h2>
+      <p>画面の案内にそって、展開したフォルダの「試用データ」の中の3つのファイル（事業・買収地データ・用地案件データ）を開きます。</p>
+    </li>
+    <li>
+      <h2>課題カードの課題を進める</h2>
+      <p>操作手順書を見ながら、課題カードの課題を順に進めてください。迷ったところが、いちばん知りたいところです。</p>
+      <a class="btn sub" href="./%E5%8D%B0%E5%88%B7%E3%81%99%E3%82%8B%E3%82%82%E3%81%AE/%E8%AA%B2%E9%A1%8C%E3%82%AB%E3%83%BC%E3%83%89.pdf">課題カード</a>
+      <a class="btn sub" href="./%E5%8D%B0%E5%88%B7%E3%81%99%E3%82%8B%E3%82%82%E3%81%AE/%E6%93%8D%E4%BD%9C%E6%89%8B%E9%A0%86%E6%9B%B8_0.1%E6%A1%88.pdf">操作手順書（約130ページ）</a>
+      <a class="btn sub" href="./%E5%8D%B0%E5%88%B7%E3%81%99%E3%82%8B%E3%82%82%E3%81%AE/%E8%A8%98%E9%8C%B2%E8%A1%A8.pdf">記録表</a>
+      <a class="btn sub" href="./%E5%8D%B0%E5%88%B7%E3%81%99%E3%82%8B%E3%82%82%E3%81%AE/%E8%A9%A6%E7%94%A8%E3%81%AE%E9%80%B2%E3%82%81%E6%96%B9.pdf">試用の進め方</a>
+    </li>
+  </ol>
+
+  <footer>
+    試用のための公開です。本番の運用には使わないでください。<br>
+    <small>本システム v0.5.0 ／ 試用キット 2026-12-09 作成</small>
+  </footer>
+</main>
+</body>
+</html>
