@@ -111,6 +111,11 @@ table.tbl th,table.tbl td{border:1px solid var(--line2);padding:6px 8px;text-ali
 table.tbl thead th{background:var(--head);color:var(--accent);white-space:nowrap;font-weight:600}
 table.tbl tbody tr:nth-child(even){background:#fafbfd}
 table.tbl tbody tr.sel{background:#e7f1fb}
+/* 2026-12-16：事業の一覧は、行を押して選ぶ（「選択」のボタンを探させない） */
+#jigyouTbody tr{cursor:pointer}
+#jigyouTbody tr:hover{background:#eef5fc}
+#jigyouTbody tr:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#jigyouTbody tr.sel{box-shadow:inset 4px 0 0 var(--accent)}
 table.tbl tfoot td{background:var(--head);font-weight:700}
 .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap}
@@ -148,6 +153,10 @@ textarea.in.tall{min-height:260px;font-size:13px;font-family:"Consolas","Yu Goth
 .nextbox{margin:0 0 12px;border:1px solid #f0d9a8;background:#fffaef;border-radius:8px;padding:10px}
 .nextbox b{color:#8a5a00}
 .nextbox .btnrow{margin-top:8px}
+/* 2026-12-16：事業を選んだあと、その事業でできること（行き先）を並べる */
+.nextbox .nextmore{margin-top:10px;padding-top:8px;border-top:1px dashed #e6cf9c;font-size:13px}
+.nextbox .nextmore .btnrow{margin-top:6px}
+.nextbox.flash{box-shadow:0 0 0 3px #f2b84b;transition:box-shadow .2s}
 #guideMask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.05)}
 #guideRing{position:fixed;z-index:71;border:3px solid #f0a500;border-radius:8px;pointer-events:none;
   box-shadow:0 0 0 9999px rgba(15,28,45,.55);transition:all .15s ease}
@@ -486,6 +495,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
           並び順は先方と同じ（年度降順 → 区分 → 表示順）。
           先方の 事業.xlsx に無い事業は「＋ 事業を登録」で本ツールに入力できます（「当方入力」の印。用地案件データ.xlsx に保存し、先方の Excel は書き換えません）。</p>
         <div class="btnrow"><button type="button" class="btn sm" data-act="own-jigyou-new">＋ 事業を登録</button></div>
+        <p class="note" id="jigyouPickHint"><b>扱う事業の行を押すと、その事業に切り替わります。</b>切り替えると、上の「次にやること」に、その事業でできることが並びます。</p>
         <div id="jigyouGuard" class="guard" hidden></div>
         <div class="tw" id="jigyouWrap">
           <table class="tbl">
@@ -9096,7 +9106,58 @@ function renderNext(){
     '<div style="font-size:12px;color:#5d6875;margin-top:4px">' + esc(n.detail) + '</div>' +
     '<div class="btnrow">' + (n.act ? '<button type="button" class="btn sm primary" data-act="' + n.act + '"' +
       (n.id ? ' data-id="' + esc(n.id) + '"' : '') + '>' + esc(n.label) + '</button>' : '') +   /* 待つだけの場面はボタンを出さない */
-    '<button type="button" class="btn sm" data-act="guide-start">❓ 使い方を最初から見る</button></div>';
+    '<button type="button" class="btn sm" data-act="guide-start">❓ 使い方を最初から見る</button></div>' +
+    nextMoreHtml(n);
+}
+
+/** 2026-12-16：事業を選んだあとの行き先。選んだ事業の名前と、その事業でできること（② 〜 ⑥）のボタンを並べる。
+    ★①で事業を選んでも、次にどのタブを押すかが分からなかった（タブは8つ並んでいて、選んだ事業で絞られるのは ②〜⑥）。
+    ・上の「次にやること」が勧めているボタンと同じ行き先は、重ねて出さない
+    ・ファイルを読めていない・読み込み中・契約coの確認など、先に片付けることがある間は出さない（そちらを先に） */
+var NEXT_BLOCK_ACTS = ['open-folder','open-jigyou','open-kaisyuchi','open-anken','reopen','reload-all','go-settei'];
+function nextMoreList(p){
+  return [
+    { act:'go-tochi',    label:'② 筆と関係者を見る（' + tokiOf(p.co).length + ' 筆）' },
+    { act:'go-keiyaku',  label:'③ 契約を作る・直す（' + keiyakuOf(p.co).length + ' 件）' },
+    { act:'go-kousho',   label:'④ 交渉記録を書く' },
+    { act:'go-task',     label:'⑤ タスクを見る' },
+    { act:'go-chouhyou', label:'⑥ 帳票を出す' }
+  ];
+}
+function nextMoreHtml(n){
+  var p = curProject();
+  if (!p || loadingNow()) return '';
+  /* 先に片付けること（ファイルを開く・開き直す・読み直す・契約coの確認）を勧めている間は、行き先を並べない。
+     ★「💾 すべて保存」を勧めている間は並べる（事業を選ぶとタスクが用意されて未保存になる＝選んだ直後はたいていこれ） */
+  if (!n || !n.act || NEXT_BLOCK_ACTS.indexOf(n.act) >= 0) return '';
+  var list = nextMoreList(p).filter(function(x){ return !n || x.act !== n.act; });
+  return '<div class="nextmore" id="nextMore">選んでいる事業「<b>' + esc(p.keiyaku || p.co) + '</b>」で、ほかにできること：' +
+    '<div class="btnrow">' + list.map(function(x){
+      return '<button type="button" class="btn sm" data-act="' + x.act + '">' + esc(x.label) + '</button>';
+    }).join('') + '</div></div>';
+}
+/** ① の一覧の行を押した：その事業に切り替え、行き先の並んだ「次にやること」を見せる。
+    ★いま選んでいる事業の行を押したときは、切り替えない（タスクを用意し直して未保存を増やさない）。行き先だけ見せる */
+function pickProject(id){
+  if (!id || !findJigyou(id)) return;
+  if (id !== STATE.local.selProject) {
+    STATE.local.selProject = id; TASK_UI.land = '';
+    genTasksForProject(id); save(); renderAll();
+    toast('事業を切り替えました。上の「次にやること」から、することを選んでください');
+  }
+  nextFlash();
+}
+/** 事業を選んだ直後：行き先の並んだ「次にやること」を見える所へ出し、少しの間だけ光らせる */
+var NEXT_FLASH_T = null;
+function nextFlash(){
+  var box = $('nextBox');
+  if (!box) return;
+  try { if (box.scrollIntoView) box.scrollIntoView({ block:'nearest' }); } catch (e) {}
+  try {
+    box.classList.add('flash');
+    if (NEXT_FLASH_T) clearTimeout(NEXT_FLASH_T);
+    NEXT_FLASH_T = setTimeout(function(){ try { box.classList.remove('flash'); } catch (e2) {} }, 1600);
+  } catch (e3) {}
 }
 
 /* ---- 初回ガイド（6ステップ・スポットライト） ---- */
@@ -9379,7 +9440,9 @@ function renderJigyou(){
     var isSel = p.co === STATE.local.selProject;
     var n = tokiOf(p.co).length;
     var own = isOwnRow(p);      /* v0.5.0 P7：当方で入力した事業（直す・削除できる） */
-    return '<tr class="' + (isSel ? 'sel' : '') + '">' +
+    /* 2026-12-16：行を押すと選ぶ（Tab で行に移って Enter でも）。行の中のボタン（特約・直す・削除）は、そのボタンの動きだけをする */
+    return '<tr class="' + (isSel ? 'sel' : '') + '" data-act="proj-sel" data-id="' + esc(p.co) + '" tabindex="0"' +
+      ' title="' + (isSel ? 'いま選んでいる事業です' : '押すと、この事業に切り替わります') + '">' +
       '<td class="nowrap">' + (isSel ? '<span class="pill s1">選択中</span><br>' : '') + esc(p.co) +
         (own ? '<br><span class="pill s2">当方入力</span>' : '') + '</td>' +
       '<td class="num">' + esc(p.nendo || '－') + '</td>' +
@@ -9391,7 +9454,6 @@ function renderJigyou(){
       '<td class="num">' + kankeiOf(p.co).length + '／' + n + '</td>' +
       '<td class="nowrap">' + esc(itenOf(p.co)) + '</td>' +
       '<td class="nowrap">' +
-        '<button type="button" class="btn sm" data-act="proj-sel" data-id="' + esc(p.co) + '"' + (isSel ? ' disabled' : '') + '>選択</button> ' +
         '<button type="button" class="btn sm" data-act="proj-edit" data-id="' + esc(p.co) + '">特約</button>' +
         (own ? ' <button type="button" class="btn sm" data-act="own-jigyou-edit" data-id="' + esc(p.id) + '">直す</button>' +
                ' <button type="button" class="btn sm danger" data-act="own-del" data-id="' + esc('jigyou|' + p.id) + '">削除</button>' : '') +
@@ -17337,6 +17399,13 @@ function bindEvents(){
     });
   });
 
+  /* 2026-12-16：事業の一覧は、Tab で行に移って Enter／スペースでも選べる（行そのものを押したときと同じ） */
+  $('jigyouTbody').addEventListener('keydown', function(e){
+    var t = e.target;
+    if (!t || t.tagName !== 'TR' || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    t.click();
+  });
   $('projSelect').addEventListener('change', function(){
     STATE.local.selProject = this.value;
     TASK_UI.land = '';
@@ -17595,6 +17664,7 @@ function bindEvents(){
     if (act === 'go-task')     { switchTab('task'); return; }
     if (act === 'go-chouhyou') { switchTab('chouhyou'); return; }
     if (act === 'go-tochi')    { switchTab('tochi'); return; }      /* v0.5.0 P7：「次にやること」から ② へ */
+    if (act === 'go-kousho')   { switchTab('kousho'); return; }     /* 2026-12-16：選んだ事業の行き先（④） */
 
     if (act === 'modal-close') { askCloseModal(); return; }   /* v0.5.0 UI：✕・キャンセルも、入力していたら聞く */
     if (act === 'modal-save')  { if (MODAL_SAVE && MODAL_SAVE() !== false) closeModal(); return; }
@@ -17631,12 +17701,7 @@ function bindEvents(){
     if (act === 'hosho-break')    { showHoshoBreak(id); return; }
 
     /* 事業 */
-    if (act === 'proj-sel')  {
-      STATE.local.selProject = id; TASK_UI.land = '';
-      genTasksForProject(id); save(); renderAll();
-      toast('事業を切り替えました');
-      return;
-    }
+    if (act === 'proj-sel')  { pickProject(id); return; }   /* 2026-12-16：行を押して選ぶ */
     if (act === 'proj-edit') { openProjForm(id); return; }
     if (act === 'export-v1') { exportV1(); return; }
     if (act === 'dismiss-v1'){
