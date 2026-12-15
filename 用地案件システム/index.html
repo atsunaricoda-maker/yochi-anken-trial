@@ -981,6 +981,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
         <p class="note">ふだんは触りません。PC の入れ替え、ファイルが壊れたとき、改編したあとの確認に使います。</p></div>
       <div class="card">
         <h2>データ</h2>
+        <p class="note" id="dataLead">この PC のブラウザに残っている控えの、出し入れと消去をする所です。<b>「🗑 当方データを全消去」は元に戻せません</b>（共有のファイルは消しません）。押す前に 💾 で保存してください。</p>
+        <details class="more" id="moreData"><summary>？ くわしく（どこに何が残るか・PC を入れ替えるとき・廃棄するとき）</summary>
         <p class="note">先方のデータ（事業・登記・買収地・関係者・物件補償）は <b>先方のExcelが正本</b>です。
           本ツール固有のデータ（<b>契約・契約明細・支払先・契約者（共有者）</b>・登記補足・関係者補足・交渉記録・タスク・設定）は
           <b>用地案件データ.xlsx</b> が正本です。共有フォルダに案件データを置けば、複数のPCで同じ内容を見られます。
@@ -990,6 +992,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
           （共有の案件データを使っている端末では、この端末の控えだけを消し、共有のファイルは消しません。
           ただし<b>この端末に添付した証明書PDFは消えません</b>。廃棄のときは、ブラウザの設定で閲覧データ（Cookie とサイトのデータ）を消すか、PCを初期化してください）。
           添付PDF（と、録音機能を有効にしたときの音声）は IndexedDB（<code>yochiLite / docs, audio</code>）に<b>その端末だけ</b>保存されます。サーバーには何も送信しません。</p>
+        </details>
         <div class="btnrow">
           <button type="button" class="btn primary" data-act="demo">📋 デモデータ投入（先方スキーマ形・架空）</button>
           <button type="button" class="btn" data-act="export">⬇ JSONエクスポート（当方データのみ）</button>
@@ -1010,6 +1013,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 
       <div class="card">
         <h2>🗄 ファイルの控え（Excel が壊れたとき）</h2>
+        <p class="note" id="bkLead">3つのファイルを開く・読み直す・保存するたびに、中身をこの PC に自動で控えています。<b>ファイルが壊れて開けなくなったときだけ</b>使います。<b>古い版で置き換えると、その後にほかの人が保存した分が消えます</b>。置き換える前に、担当者といちばん新しい控えを確かめてください。</p>
+        <details class="more" id="moreBk"><summary>？ くわしく（控えの残し方・取り出して置き換える手順・控えを消すとき）</summary>
         <p class="note">この端末は、<b>事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx</b> を開いたとき・読み直したとき・保存したときに、
           中身をこの端末のブラウザ（IndexedDB の <code>yochiLiteBk</code>）に自動で控えています（ファイルごとに新しい10件と、14日の間は1日1件。中身が変わったときだけ）。
           保存する前には、書く中身を読み直して確かめ、読めない中身は共有のファイルに書きません。<br>
@@ -1018,6 +1023,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
           ほかの PC の控えのほうが新しいこともあるので、置き換える前に担当者と、いちばん新しい控えを確かめてください
           （案件データは、置き換えたあと各 PC で開いて 💾 すると、その PC に残っている新しい記録が足されます。買収地データ・事業.xlsx は先方ツールの担当者に相談してください）。<br>
           控えには先方のデータ（氏名・住所など）も入ります。上の「🗑 当方データを全消去」（この端末を初期状態に戻す）でも消えます。控えだけを消すときは「控えを全部消す」を押します。</p>
+        </details>
         <div class="btnrow">
           <button type="button" class="btn" data-act="bk-refresh">↻ 一覧を更新</button>
           <button type="button" class="btn danger" data-act="bk-clear">控えを全部消す</button>
@@ -9243,6 +9249,8 @@ function renderIntros(){
     host.hidden = false;
     var op = STATE.local.introOpen;
     var open = (op && op[tab] !== undefined) ? !!op[tab] : !STATE.local.guideDone;
+    /* 開いた直後（事業をまだ読んでいない）の ①：「次にやること」と同じ案内が重なるので、自分からは開かない（利用者が開いた分はそのまま） */
+    if (tab === 'jigyou' && !(op && op[tab] !== undefined) && !STATE.xl.jigyou.length) open = false;
     host.open = open;
     INTRO_RENDERED[tab] = open;
     host.innerHTML = '<summary>？ この画面でやること</summary><ul>' +
@@ -9720,11 +9728,10 @@ function renderJigyou(){
   if (!list.length) {
     guard.hidden = false; wrap.hidden = true;
     /* 2026-12-16：フォルダを選べるブラウザでは 📁 を案内する（📂 は縮めた帯の「▾」の中） */
-    guard.innerHTML = '事業が読み込まれていません。' + (hasDirPicker()
-      ? '上の「📁 フォルダごと開く」で、<b>事業.xlsx</b> の入っているフォルダを選ぶか、'
-      : '上の「📂 事業マスタを開く」で <b>事業.xlsx</b> を選ぶか、') +
-      '「⑦ 設定・データ」の「📋 デモデータ投入」をお試しください。' +
-      '先方の 事業.xlsx に無い事業は、上の「＋ 事業を登録」で本システムに入力できます。';
+    /* ファイルの開き方は、すぐ上の「▶ 次にやること」が案内する（同じ案内を2か所に書かない） */
+    guard.innerHTML = '事業がまだ読み込まれていません。上の「▶ 次にやること」から始めます。' +
+      '<span class="note" style="display:block;margin-top:4px">画面だけ試すときは「⑦ 設定・データ」の「📋 デモデータ投入」、' +
+      '先方の 事業.xlsx に無い事業は、上の「＋ 事業を登録」で入力できます。</span>';
     return;
   }
   guard.hidden = true; wrap.hidden = false;
@@ -13166,12 +13173,34 @@ function playAudio(id){
 
 /* ===== 9. 帳票 ===== */
 
+/* ⑥ の「帳票の種類」の一覧の見出し（1本の長い一覧だと探しにくい）。ここに無い帳票（settings.js で足した帳票など）は「その他」に出す */
+var REPORT_GROUPS = [
+  { name:'契約書', keys:['ysTochi','ysBukken','ysKuniTochi','ysKuniTochiTou','ysZanchi','ysKenri','keiyaku','hoshou'] },
+  { name:'登記', keys:['ysShokutaku','ysShokutakuKyoyu','ysShodaku','ysShodakuKyoyu','shokutaku','geninShodaku','tokiChousa'] },
+  { name:'支払・伺書', keys:['ysSeikyu','ysInin','ukagai','shiharaiIchiran','shiharai','inin'] },
+  { name:'税務の書類', keys:['moushide','kaitoriShomei','shiharaiChosho','shuyoShomei','zeiSoufu','zeiTeishutsu','zeiGoukei'] },
+  { name:'台帳・一覧表', keys:['ysDaichou','ysHoshoDaichou','nisshi','daichou','shinchoku','check'] }
+];
+var REPORT_GROUP_ETC = 'その他';
+function reportGroupOf(key){
+  for (var i = 0; i < REPORT_GROUPS.length; i++) if (REPORT_GROUPS[i].keys.indexOf(key) >= 0) return REPORT_GROUPS[i].name;
+  return REPORT_GROUP_ETC;
+}
+/** 見出しごとにまとめた選択肢（見出しの順 → その中は帳票の定義の順。帳票の無い見出しは出さない） */
+function reportKindOptionsHtml(vis){
+  var names = REPORT_GROUPS.map(function(g){ return g.name; }).concat([REPORT_GROUP_ETC]);
+  return names.map(function(nm){
+    var ds = vis.filter(function(d){ return reportGroupOf(d.key) === nm; });
+    if (!ds.length) return '';
+    return '<optgroup label="' + esc(nm) + '">' + ds.map(function(d){
+      return '<option value="' + esc(d.key) + '">' + esc(d.label) + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+}
 function buildReportKindOptions(){
   var s = $('reportKind'), keep = s.value;
   var vis = REPORT_DEFS.filter(function(d){ return !d.hidden; });   /* v0.4.8：使わない帳票は出さない */
-  s.innerHTML = vis.map(function(d){
-    return '<option value="' + esc(d.key) + '">' + esc(d.label) + '</option>';
-  }).join('');
+  s.innerHTML = reportKindOptionsHtml(vis);
   if (keep && vis.some(function(d){ return d.key === keep; })) s.value = keep;
   else if (vis.length) s.value = vis[0].key;
 }
