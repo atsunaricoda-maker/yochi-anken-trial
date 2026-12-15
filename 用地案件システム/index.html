@@ -291,6 +291,23 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   padding:14mm;max-width:min(210mm,100%);min-width:0;margin:0 auto;
   font-size:11pt;line-height:1.75;overflow-x:auto}
 #printRoot{display:none}
+/* ⑥のプレビューを、刷った紙と同じ形にする（previewPaginate）。1枚＝.pv-page（A4 縦 210×297mm・余白 15mm）。
+   中身（.pv-flow）は「幅 180mm・高さ 267mm の段」に流し、紙ごとに同じ中身を横へずらして見せる（段の分かれ方＝印刷の改ページと同じ仕組み）。
+   ★余白 15mm・字 11pt・行間 1.5 と下の改ページの決まりは、下の「印刷」の節（用紙の指定と印刷用の指定）と同じ値。片方を変えたらもう片方も変える（tests\preview-check.py） */
+#reportPreview.pv{background:none;border:none;border-radius:0;padding:0;max-width:none;overflow-x:auto}
+.pv-note{font-size:12px;line-height:1.5;color:var(--sub);margin:0 0 8px;text-align:center}
+.pv-page{position:relative;width:210mm;height:297mm;padding:15mm;margin:0 auto 12px;background:#fff;color:#000;border:1px solid var(--line)}
+.pv-clip{width:180mm;height:267mm;overflow:hidden}
+.pv-flow{width:180mm;height:267mm;column-width:180mm;column-gap:0;column-fill:auto;font-size:11pt;line-height:1.5}
+.pv-no{position:absolute;right:6mm;bottom:5mm;font-size:11px;line-height:1;color:#888}
+.pv-flow .rpt-blk{break-inside:avoid}
+.pv-flow .rpt-page{break-after:column}
+.pv-flow .rpt-page:last-child{break-after:auto}
+.pv-flow .rpt-break{border:none;margin:0;break-after:column}
+.pv-flow .rpt-table tr,.pv-flow .rpt-zeit tr{break-inside:avoid}
+.pv-flow .rpt-keepnext,.pv-flow .rpt-tblcap{break-after:avoid}
+.pv-flow table thead{break-after:avoid}                 /* 印刷は、見出しの行だけを前の紙に残さない */
+.pv-flow table thead.pv-rephead{break-before:column}    /* 次の紙の頭にもう一度出す見出し（previewRepeatHeads） */
 .rpt-title{text-align:center;font-size:15pt;font-weight:700;letter-spacing:.3em;margin:0 0 16px}
 .rpt-lead{margin:0 0 14px;text-indent:1em}
 .rpt-p{margin:0 0 3px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -436,6 +453,10 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
      画面では折り返す（広い画面は欄に収まるので折り返さない）。印刷（A4）は上の指定のまま折り返さない */
   .rpt-zeit .n,.rpt-zei-hno{white-space:normal}
   .rpt-zeit .d{white-space:pre-wrap}
+  /* 紙に分けたプレビュー（.pv-flow）の中は、上の画面用の指定を印刷と同じ形に戻す */
+  .pv-flow .rpt-zeidoc + .rpt-zeidoc{border-top:none;margin-top:0;padding-top:0}
+  .pv-flow .rpt-zeit .n,.pv-flow .rpt-zei-hno{white-space:nowrap}
+  .pv-flow .rpt-zeit .d{white-space:pre}
 }
 
 /* ---------- 印刷（A4 縦のみ・用紙向きを混在させない） ---------- */
@@ -777,7 +798,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
       <div id="chouhyouMain" style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
           <h2>帳票の出力</h2>
-          <p class="note">印刷は <b>A4 縦</b> に固定しています。日付は帳票上では和暦です。
+          <p class="note">印刷は <b>A4 縦</b> に固定しています。下のプレビューは、刷ったときと同じ紙の分かれ方です。日付は帳票上では和暦です。
             契約書の甲欄（起業者・代表者・所在地）は <b>事業の担当事務所 → 担当事務所マスター</b> から自動で入ります。</p>
           <div class="grid w2">
             <label class="fld"><span>帳票の種類</span><select class="in" id="reportKind"></select></label>
@@ -13039,6 +13060,81 @@ function renderReport(){
   var html = buildReport($('reportKind').value);
   $('reportPreview').innerHTML = html;
   $('printRoot').innerHTML = html;
+  previewPaginate(html);
+}
+
+/** ⑥のプレビューを、刷ったときと同じ A4 の紙に分けて見せる（印刷用の箱 #printRoot には触らない＝刷る物は変わらない）。
+    やり方：中身を「幅 180mm・高さ 267mm の段」に流して段の数（＝紙の枚数）を数え、紙ごとに同じ中身を横へずらして見せる。
+    測れないとき（⑥のタブが隠れている・案内だけのとき・テストの偽の画面）は、分けずに今までどおり1枚で見せる。
+    PV_MAX 枚より多いときも分けない（同じ中身を枚数ぶん置くので重くなる） */
+var PV_MAX = 60;
+/** 印刷は、表が次の紙に続くとき見出しの行（thead）を次の紙の頭にもう一度出す（@media print の table-header-group）。
+    段では出ないので、次の段に移った最初の行の前に、見出しの写し（thead.pv-rephead）を入れて同じ形にする。
+    行を入れるとその先の行がずれるので、上から順に1行ずつ測り直す。PV_REP_MAX 回で打ち切る（終わらない繰り返しを作らない） */
+var PV_REP_MAX = 200;
+function previewRepeatHeads(flow){
+  var tables = flow.querySelectorAll('table'), made = 0;
+  for (var t = 0; t < tables.length; t++) {
+    var tb = tables[t], head = tb.tHead;
+    if (!head || !head.rows.length) continue;
+    var rows = tb.querySelectorAll('tbody > tr');
+    var prev = head.rows[0].getBoundingClientRect().left;
+    for (var r = 0; r < rows.length; r++) {
+      if (rows[r].closest('table') !== tb) continue;
+      var left = rows[r].getBoundingClientRect().left;
+      if (left > prev + 1 && made < PV_REP_MAX && r === 0) {
+        /* 見出しの行だけが前の段に残った＝印刷では、表ごと（表の題・右上の「○○地内」も一緒に）次の紙に送る */
+        made++;
+        var top = tb, pe;
+        for (;;) {
+          pe = top.previousElementSibling;
+          if (pe && /(^|\s)(rpt-keepnext|rpt-tblcap)(\s|$)/.test(pe.className || '')) top = pe;
+          else if (!pe && top.parentNode && top.parentNode !== flow) top = top.parentNode;   /* 表を包む箱（.rpt-tblwrap）の先頭＝箱ごと送る */
+          else break;
+        }
+        top.style.breakBefore = 'column';
+        left = rows[r].getBoundingClientRect().left;
+      } else if (left > prev + 1 && made < PV_REP_MAX) {
+        made++;
+        var body = rows[r].parentNode, rest = document.createElement('tbody'), rep = head.cloneNode(true);
+        rep.className = (rep.className ? rep.className + ' ' : '') + 'pv-rephead';
+        for (var cur = rows[r], nx; cur; cur = nx) { nx = cur.nextSibling; rest.appendChild(cur); }   /* この行から後ろを、新しい tbody に移す */
+        body.parentNode.insertBefore(rep, body.nextSibling);
+        rep.parentNode.insertBefore(rest, rep.nextSibling);
+        left = rows[r].getBoundingClientRect().left;
+      }
+      prev = left;
+    }
+  }
+  return made;
+}
+function previewPaginate(html){
+  var host = $('reportPreview');
+  if (!host || !host.classList) return 0;
+  host.classList.remove('pv');
+  if (!html || html.indexOf('class="rpt-empty') >= 0) return 0;
+  if (!host.offsetParent || typeof host.querySelector !== 'function') return 0;
+  var n = 0;
+  try {
+    host.classList.add('pv');
+    host.innerHTML = '<div class="pv-page"><div class="pv-clip"><div class="pv-flow">' + html + '</div></div></div>';
+    var flow = host.querySelector('.pv-flow');
+    var w = flow ? flow.clientWidth : 0;
+    if (w > 0) { previewRepeatHeads(flow); html = flow.innerHTML; }
+    n = w > 0 ? Math.round(flow.scrollWidth / w) : 0;
+  } catch (e) { n = 0; html = $('printRoot').innerHTML; }
+  if (!(n >= 1) || n > PV_MAX) {
+    host.classList.remove('pv');
+    host.innerHTML = html;
+    return 0;
+  }
+  var out = ['<p class="pv-note">刷ったときの紙の形です（A4 縦・' + n + ' 枚）。</p>'];
+  for (var i = 0; i < n; i++) {
+    out.push('<div class="pv-page"><div class="pv-clip"><div class="pv-flow"' + (i ? ' style="transform:translateX(-' + (i * 100) + '%)"' : '') + '>' +
+      html + '</div></div><div class="pv-no">' + (i + 1) + ' ／ ' + n + '</div></div>');
+  }
+  host.innerHTML = out.join('');
+  return n;
 }
 
 function buildReport(kind){
