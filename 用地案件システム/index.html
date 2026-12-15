@@ -27,8 +27,12 @@ body{
 }
 
 /* ---------- ヘッダー ---------- */
-.hdr{background:var(--accent);color:#fff;padding:10px 12px}
+.hdr{background:var(--accent);color:#fff;padding:7px 12px;display:flex;align-items:center;gap:10px}
 .hdr h1{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em}
+/* 2026-12-16：使い方ガイドの入口はここ（「次にやること」の欄から移した＝毎日は押さない） */
+.hdr .hlink{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:4px;
+  font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;white-space:nowrap}
+.hdr .hlink:hover{background:rgba(255,255,255,.15)}
 .hdr .demo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:3px;
   background:#ffd966;color:#5a4300;font-size:11px;font-weight:700;vertical-align:1px}
 
@@ -44,6 +48,18 @@ body{
 .filebar .fgroup{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%}
 .filebar .fstate:empty{display:none}
 .filebar .fname b{color:var(--accent)}
+/* 2026-12-16：ファイルの帯は、3つとも開けたあと（と、まだ何も開いていないとき）は1行に縮める。
+   1つずつ開く・個別に保存・読込の時刻は「▾」で出す。印（接続できません・読み取り専用・↻ 前回のファイル）が
+   出ているあいだは縮めない（renderFileBar が決める） */
+.filebar .fsum{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.filebar .fsum b{color:var(--accent)}
+.filebar:not(.compact) .fsum{display:none}
+.filebar.compact .fgroup,
+.filebar.compact [data-act="save-kaisyuchi"],
+.filebar.compact [data-act="save-anken"]{display:none}
+.filebar.compact.opened [data-act="open-folder"]{display:none !important}
+.filebar .ftoggle{background:none;border:0;color:var(--accent-w);font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;white-space:nowrap}
+.filebar .ftoggle:hover{text-decoration:underline}
 
 .bar{background:#dde5ee;border-bottom:1px solid var(--line);padding:7px 12px;
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
@@ -53,15 +69,15 @@ body{
   border-radius:4px;font:inherit;background:#fff}
 
 /* ---------- サマリ帯 ---------- */
-.sumband{display:flex;background:#f3f6fa;border-bottom:1px solid var(--line);
-  cursor:pointer;align-items:stretch;overflow-x:auto}
-.sumband .s{flex:1 0 auto;padding:6px 12px;font-size:12px;color:var(--sub);
-  border-right:1px solid var(--line2);white-space:nowrap;min-width:96px}
-.sumband .s b{display:block;font-size:17px;line-height:1.2}
+/* 2026-12-16：タスクの件数は「選択中の事業」と同じ行の右はしへ（帯を1本減らす） */
+.sumband{display:inline-flex;margin-left:auto;cursor:pointer;align-items:baseline;gap:12px;
+  font-size:12px;color:var(--sub);white-space:nowrap}
+.sumband .s{white-space:nowrap}
+.sumband .s b{font-size:15px;line-height:1.2;margin-left:4px}
 .sumband .s.od b{color:var(--bad)}
 .sumband .s.td b{color:var(--warn)}
 .sumband .s.wk b{color:var(--accent)}
-.sumband .go{padding:6px 12px;font-size:12px;color:var(--accent-w);align-self:center;white-space:nowrap}
+.sumband .go{font-size:12px;color:var(--accent-w);white-space:nowrap}
 
 /* ---------- タブ ---------- */
 .tabbar{display:flex;gap:2px;overflow-x:auto;background:#d6dee8;
@@ -150,13 +166,26 @@ textarea.in.tall{min-height:260px;font-size:13px;font-family:"Consolas","Yu Goth
   display:flex;align-items:center}
 .intro ul{margin:0 0 10px;padding-left:20px;font-size:13px;color:#33475b}
 .intro li{margin:3px 0}
-.nextbox{margin:0 0 12px;border:1px solid #f0d9a8;background:#fffaef;border-radius:8px;padding:10px}
-.nextbox b{color:#8a5a00}
-.nextbox .btnrow{margin-top:8px}
-/* 2026-12-16：事業を選んだあと、その事業でできること（行き先）を並べる */
-.nextbox .nextmore{margin-top:10px;padding-top:8px;border-top:1px dashed #e6cf9c;font-size:13px}
-.nextbox .nextmore .btnrow{margin-top:6px}
-.nextbox.flash{box-shadow:0 0 0 3px #f2b84b;transition:box-shadow .2s}
+/* 2026-12-16：「次にやること」は1行（勧めるボタンは1つ）。黄色は ⚠ だけに使うので、ここは白地に左の線 */
+.nextbox{margin:0 0 10px;border:1px solid var(--line);border-left:4px solid var(--accent);background:#fff;border-radius:6px;
+  padding:7px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.nextbox b{color:var(--accent)}
+.nextbox .nx-d{font-size:12px;color:#5d6875;flex:1 1 320px}
+/* 画面ごとの「この画面でやること」：閉じているあいだは小さな「？」の1行（開くと今までの箱） */
+details.intro[id^="intro-"]:not([open]){border:0;background:none;padding:0;margin:0 0 4px;text-align:right}
+details.intro[id^="intro-"]:not([open])>summary{display:inline-flex;min-height:0;padding:2px 0;font-weight:400;font-size:12px;color:var(--accent-w)}
+/* カードの見出しの行（見出し・ひとこと・ボタン・「？ この一覧について」を横に並べる） */
+.cardhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px}
+.cardhead h2{margin:0}
+.cardhead .note{margin:0}
+.cardhead .push{margin-left:auto}
+.cardhead details.more>summary{cursor:pointer;font-size:12px;color:var(--accent-w);list-style:none}
+.cardhead details.more>summary::-webkit-details-marker{display:none}
+.cardhead details.more[open]{flex:1 0 100%;order:9}
+.cardhead details.more[open] .note{margin-top:6px}
+/* 事業を選んだ直後：選んだ事業の分に切り替わるタブ（②〜⑥）を少しの間だけ光らせる */
+.tabbar.pickflash [data-tab="tochi"],.tabbar.pickflash [data-tab="keiyaku"],.tabbar.pickflash [data-tab="kousho"],
+.tabbar.pickflash [data-tab="task"],.tabbar.pickflash [data-tab="chouhyou"]{background:#fff3cf;box-shadow:inset 0 -3px 0 #f2b84b}
 #guideMask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.05)}
 #guideRing{position:fixed;z-index:71;border:3px solid #f0a500;border-radius:8px;pointer-events:none;
   box-shadow:0 0 0 9999px rgba(15,28,45,.55);transition:all .15s ease}
@@ -451,10 +480,12 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 
   <header class="hdr">
     <h1><span id="appName">用地案件システム</span> <span id="appVer">v0.5.0</span><span class="demo">先方Excelが正本</span></h1>
+    <button type="button" class="hlink" data-act="guide-start">❓ 使い方</button>
   </header>
 
   <div class="filebar">
     <button type="button" class="btn sm" data-act="open-folder" title="3つのファイル（事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx）が入っているフォルダを選ぶと、まとめて開きます。保存の許可も一度に済みます">📁 フォルダごと開く</button>
+    <span class="fsum" id="fileSum"></span>
     <span class="fgroup"><button type="button" class="btn sm" data-act="open-jigyou">📂 事業マスタを開く</button>
     <span class="fname" id="fnJigyou">未読込</span><span class="sig" id="sigJigyou"></span><span class="fstate" id="stJigyou"></span></span>
     <span class="fgroup"><button type="button" class="btn sm" data-act="open-kaisyuchi">📂 買収地データを開く</button>
@@ -467,6 +498,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
     <button type="button" class="btn sm" data-act="save-kaisyuchi">💾 買収地データだけ</button>
     <button type="button" class="btn sm" data-act="save-anken">💾 案件データだけ</button>
     <span class="fstate" id="dirtyMark"></span>
+    <button type="button" class="ftoggle" id="fileToggle" data-act="filebar-toggle" hidden></button>
   </div>
 
   <div class="warnbox" id="dataWarn" hidden style="margin:0;border-radius:0;border-left:0;border-right:0"></div>
@@ -474,13 +506,13 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   <div class="bar" id="projBar">
     <span class="lbl">選択中の事業：</span><strong id="projBarName">未選択</strong>
     <select id="projSelect" aria-label="事業を切り替え"></select>
-  </div>
-
-  <div class="sumband" id="sumBand" title="クリックでタスクタブへ">
-    <div class="s od">期限切れ<b id="sumOverdue">0</b></div>
-    <div class="s td">今日<b id="sumToday">0</b></div>
-    <div class="s wk">今週<b id="sumWeek">0</b></div>
-    <div class="go">▶ タスクを見る</div>
+    <span class="sumband" id="sumBand" title="クリックでタスクタブへ">
+      <span class="lbl">タスク</span>
+      <span class="s od">期限切れ<b id="sumOverdue">0</b></span>
+      <span class="s td">今日<b id="sumToday">0</b></span>
+      <span class="s wk">今週<b id="sumWeek">0</b></span>
+      <span class="go">▶</span>
+    </span>
   </div>
 
   <nav class="tabbar" id="tabbar" role="tablist">
@@ -502,13 +534,17 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
       <details class="intro" id="intro-jigyou" hidden></details>
       <div class="nextbox" id="nextBox"></div>
       <div class="card">
-        <h2>事業（事業.xlsx の事業名マスター）</h2>
-        <p class="note">一覧は先方の <b>事業.xlsx</b> の内容です。<span class="readonly">編集は「<span data-tool="事業マスタ">事業マスタツール</span>」で</span>
-          先方の事業の行で本ツールが直すのは、行の「特約」（所有権移転時期の特約・契約書の書式・施行者と丙・予算科目・伺書の件名・税務署との事前協議）です。
-          並び順は先方と同じ（年度降順 → 区分 → 表示順）。
-          先方の 事業.xlsx に無い事業は「＋ 事業を登録」で本ツールに入力できます（「当方入力」の印。用地案件データ.xlsx に保存し、先方の Excel は書き換えません）。</p>
-        <div class="btnrow"><button type="button" class="btn sm" data-act="own-jigyou-new">＋ 事業を登録</button></div>
-        <p class="note" id="jigyouPickHint"><b>扱う事業の行を押すと、その事業に切り替わります。</b>切り替えると、上の「次にやること」に、その事業でできることが並びます。</p>
+        <div class="cardhead">
+          <h2>事業の一覧</h2>
+          <span class="note" id="jigyouPickHint">行を押すと、その事業に切り替わります。</span>
+          <details class="more push"><summary>？ この一覧について</summary>
+            <p class="note">一覧は <b>事業.xlsx</b>（事業名マスター）の内容です。<span class="readonly">編集は「<span data-tool="事業マスタ">事業マスタツール</span>」で</span>
+              並び順も 事業.xlsx と同じです（年度の新しい順 → 区分 → 表示順）。
+              この画面で直せるのは、行の「特約」（所有権移転時期の特約・契約書の書式・施行者と丙・予算科目・伺書の件名・税務署との事前協議）です。
+              事業.xlsx に無い事業は「＋ 事業を登録」で入力できます（「当方入力」の印が付きます。用地案件データ.xlsx に保存し、事業.xlsx は書き換えません）。</p>
+          </details>
+          <button type="button" class="btn sm" data-act="own-jigyou-new">＋ 事業を登録</button>
+        </div>
         <div id="jigyouGuard" class="guard" hidden></div>
         <div class="tw" id="jigyouWrap">
           <table class="tbl">
@@ -9128,7 +9164,7 @@ function renderIntros(){
     var open = (op && op[tab] !== undefined) ? !!op[tab] : !STATE.local.guideDone;
     host.open = open;
     INTRO_RENDERED[tab] = open;
-    host.innerHTML = '<summary>この画面でやること</summary><ul>' +
+    host.innerHTML = '<summary>？ この画面でやること</summary><ul>' +
       lines.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
   });
 }
@@ -9263,61 +9299,34 @@ function renderNext(){
   var box = $('nextBox');
   if (!box) return;
   var n = nextAction();
-  box.innerHTML = '<b>▶ 次にやること</b>　' + esc(n.msg) +
-    '<div style="font-size:12px;color:#5d6875;margin-top:4px">' + esc(n.detail) + '</div>' +
-    '<div class="btnrow">' + (n.act ? '<button type="button" class="btn sm primary" data-act="' + n.act + '"' +
-      (n.id ? ' data-id="' + esc(n.id) + '"' : '') + '>' + esc(n.label) + '</button>' : '') +   /* 待つだけの場面はボタンを出さない */
-    '<button type="button" class="btn sm" data-act="guide-start">❓ 使い方を最初から見る</button></div>' +
-    nextMoreHtml(n);
+  /* 2026-12-16：1行にまとめる（勧めるボタンは1つ。待つだけの場面はボタンを出さない）。
+     行き先（②〜⑥）のボタンは並べない＝タブと同じ物が2か所に出て、画面が込み合った */
+  box.innerHTML = '<span class="nx-h"><b>▶ 次にやること</b>　' + esc(n.msg) + '</span>' +
+    (n.act ? '<button type="button" class="btn sm primary" data-act="' + n.act + '"' +
+      (n.id ? ' data-id="' + esc(n.id) + '"' : '') + '>' + esc(n.label) + '</button>' : '') +
+    '<span class="nx-d">' + esc(n.detail) + '</span>';
 }
 
-/** 2026-12-16：事業を選んだあとの行き先。選んだ事業の名前と、その事業でできること（② 〜 ⑥）のボタンを並べる。
-    ★①で事業を選んでも、次にどのタブを押すかが分からなかった（タブは8つ並んでいて、選んだ事業で絞られるのは ②〜⑥）。
-    ・上の「次にやること」が勧めているボタンと同じ行き先は、重ねて出さない
-    ・ファイルを読めていない・読み込み中・契約coの確認など、先に片付けることがある間は出さない（そちらを先に） */
-var NEXT_BLOCK_ACTS = ['open-folder','open-jigyou','open-kaisyuchi','open-anken','reopen','reload-all','go-settei'];
-function nextMoreList(p){
-  return [
-    { act:'go-tochi',    label:'② 筆と関係者を見る（' + tokiOf(p.co).length + ' 筆）' },
-    { act:'go-keiyaku',  label:'③ 契約を作る・直す（' + keiyakuOf(p.co).length + ' 件）' },
-    { act:'go-kousho',   label:'④ 交渉記録を書く' },
-    { act:'go-task',     label:'⑤ タスクを見る' },
-    { act:'go-chouhyou', label:'⑥ 帳票を出す' }
-  ];
-}
-function nextMoreHtml(n){
-  var p = curProject();
-  if (!p || loadingNow()) return '';
-  /* 先に片付けること（ファイルを開く・開き直す・読み直す・契約coの確認）を勧めている間は、行き先を並べない。
-     ★「💾 すべて保存」を勧めている間は並べる（事業を選ぶとタスクが用意されて未保存になる＝選んだ直後はたいていこれ） */
-  if (!n || !n.act || NEXT_BLOCK_ACTS.indexOf(n.act) >= 0) return '';
-  var list = nextMoreList(p).filter(function(x){ return !n || x.act !== n.act; });
-  return '<div class="nextmore" id="nextMore">選んでいる事業「<b>' + esc(p.keiyaku || p.co) + '</b>」で、ほかにできること：' +
-    '<div class="btnrow">' + list.map(function(x){
-      return '<button type="button" class="btn sm" data-act="' + x.act + '">' + esc(x.label) + '</button>';
-    }).join('') + '</div></div>';
-}
-/** ① の一覧の行を押した：その事業に切り替え、行き先の並んだ「次にやること」を見せる。
-    ★いま選んでいる事業の行を押したときは、切り替えない（タスクを用意し直して未保存を増やさない）。行き先だけ見せる */
+/** ① の一覧の行を押した：その事業に切り替え、切り替わるタブ（②〜⑥）を少しの間だけ光らせる。
+    ★いま選んでいる事業の行を押したときは、切り替えない（タスクを用意し直して未保存を増やさない）。タブを光らせるだけ */
 function pickProject(id){
   if (!id || !findJigyou(id)) return;
   if (id !== STATE.local.selProject) {
     STATE.local.selProject = id; TASK_UI.land = '';
     genTasksForProject(id); save(); renderAll();
-    toast('事業を切り替えました。上の「次にやること」から、することを選んでください');
+    toast('事業を切り替えました。② 〜 ⑥ のタブが、この事業の分になりました');
   }
-  nextFlash();
+  tabFlash();
 }
-/** 事業を選んだ直後：行き先の並んだ「次にやること」を見える所へ出し、少しの間だけ光らせる */
-var NEXT_FLASH_T = null;
-function nextFlash(){
-  var box = $('nextBox');
-  if (!box) return;
-  try { if (box.scrollIntoView) box.scrollIntoView({ block:'nearest' }); } catch (e) {}
+/** 事業を選んだ直後：選んだ事業の分に切り替わるタブ（②〜⑥）を少しの間だけ光らせる（次に押す所を示す） */
+var TAB_FLASH_T = null;
+function tabFlash(){
+  var bar = $('tabbar');
+  if (!bar) return;
   try {
-    box.classList.add('flash');
-    if (NEXT_FLASH_T) clearTimeout(NEXT_FLASH_T);
-    NEXT_FLASH_T = setTimeout(function(){ try { box.classList.remove('flash'); } catch (e2) {} }, 1600);
+    bar.classList.add('pickflash');
+    if (TAB_FLASH_T) clearTimeout(TAB_FLASH_T);
+    TAB_FLASH_T = setTimeout(function(){ try { bar.classList.remove('pickflash'); } catch (e2) {} }, 1800);
   } catch (e3) {}
 }
 
@@ -9342,6 +9351,7 @@ var GUIDE_STEPS = [
 var GUIDE_I = -1;
 
 function guideStart(){
+  FILEBAR_OPEN = true; try { renderFileBar(); } catch (eF) {}   /* 1枚目が 📁／📂 を指す＝縮めた帯では指す先が無い */
   GUIDE_I = 0;
   guideShow();
 }
@@ -9352,6 +9362,7 @@ function guideEnd(done){
     if (el && el.parentNode) el.parentNode.removeChild(el);
   });
   if (done) { STATE.local.guideDone = true; save(); }
+  FILEBAR_OPEN = false; try { renderFileBar(); } catch (eF) {}   /* ガイドのために広げた帯を縮め直す（はじめて開く人は必ずガイドを通る） */
 }
 function guideShow(){
   var st = GUIDE_STEPS[GUIDE_I];
@@ -9435,6 +9446,23 @@ function afterLoad(){
   refreshMasterIfOpen();
 }
 
+/* 2026-12-16：ファイルの帯を広げているか（「▾ 1つずつ開く・保存」を押した）。覚えない＝開き直すと縮んだ形から */
+var FILEBAR_OPEN = false;
+/** ファイルの帯を1行に縮めてよいか：3つとも開けている、または、まだ何も開いていない（フォルダを選べるブラウザ）。
+    印（接続できません・読み取り専用・↻ 前回のファイル・ブラウザ保存の事業一覧）が出ている間と、
+    別の案件データを開いている間は縮めない（押す所・読む所を隠さない） */
+function fileBarCanCompact(){
+  var f = STATE.files;
+  var keys = ['jigyou','kaisyuchi','anken'];
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (REOPEN_PENDING[k] || UNREAD_KNOWN[k] || UNREACHABLE[k] || NEED_WRITE_PERM[k] || LOST[k]) return false;
+  }
+  if (JIGYOU_FROM_BROWSER || ANKEN_FORKED) return false;
+  var all = !!(f.jigyouName && f.kaisyuchiName && f.ankenName);
+  var none = !f.jigyouName && !f.kaisyuchiName && !f.ankenName;
+  return all || (none && hasDirPicker());
+}
 function renderFileBar(){
   function reopenBtn(key){
     return REOPEN_PENDING[key]
@@ -9525,6 +9553,23 @@ function renderFileBar(){
     var off = !!busy || (loading && loadActs.indexOf(act) >= 0);
     for (var i = 0; i < list.length; i++) list[i].disabled = off;
   });
+  /* 2026-12-16：帯を縮める／広げる */
+  var fbEl = document.querySelector('.filebar'), fsum = $('fileSum'), ftg = $('fileToggle');
+  if (fbEl && fsum && ftg) {
+    var can = fileBarCanCompact();
+    var allOpen = !!(STATE.files.jigyouName && STATE.files.kaisyuchiName && STATE.files.ankenName);
+    var compact = can && !FILEBAR_OPEN;
+    try {
+      fbEl.classList[compact ? 'add' : 'remove']('compact');
+      fbEl.classList[allOpen ? 'add' : 'remove']('opened');
+    } catch (eC) {}
+    fsum.innerHTML = allOpen
+      ? '<b>' + esc(STATE.files.jigyouName) + '</b>・<b>' + esc(STATE.files.kaisyuchiName) + '</b>・<b>' + esc(STATE.files.ankenName) + '</b> を開いています'
+      : '';
+    ftg.hidden = !can;
+    ftg.textContent = compact ? '▾ 1つずつ開く・保存' : '▴ たたむ';
+    ftg.setAttribute('title', compact ? 'ファイルを1つずつ開く・1つずつ保存する・読み込んだ時刻を見るときに押します' : 'ファイルの帯を1行に戻します');
+  }
   renderDataWarn();
 }
 
@@ -17842,7 +17887,7 @@ function bindEvents(){
     if (act === 'go-task')     { switchTab('task'); return; }
     if (act === 'go-chouhyou') { switchTab('chouhyou'); return; }
     if (act === 'go-tochi')    { switchTab('tochi'); return; }      /* v0.5.0 P7：「次にやること」から ② へ */
-    if (act === 'go-kousho')   { switchTab('kousho'); return; }     /* 2026-12-16：選んだ事業の行き先（④） */
+    if (act === 'filebar-toggle') { FILEBAR_OPEN = !FILEBAR_OPEN; renderFileBar(); return; }   /* 2026-12-16：ファイルの帯を広げる／たたむ */
 
     if (act === 'modal-close') { askCloseModal(); return; }   /* v0.5.0 UI：✕・キャンセルも、入力していたら聞く */
     if (act === 'modal-save')  { if (MODAL_SAVE && MODAL_SAVE() !== false) closeModal(); return; }
