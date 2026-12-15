@@ -9224,7 +9224,7 @@ function nextAction(){
   if (!STATE.xl.jigyou.length && !xlRows('toki').length && hasDirPicker()) {
     /* 2026-12-15：何も開いていないときは、フォルダを1回選ぶだけにする（📂 を3回＋🔓 の代わり） */
     return { msg:'3つのファイルが入っているフォルダを選びます。',
-             detail:'事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx をまとめて開きます。保存の許可も一度に済みます（1つずつ開くときは、上の「📂」のボタン）。',
+             detail:'事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx をまとめて開きます。保存の許可も一度に済みます（1つずつ開くときは、上の「▾ 1つずつ開く・保存」）。',
              label:'📁 フォルダごと開く', act:'open-folder' };
   }
   if (!STATE.xl.jigyou.length) {
@@ -9638,7 +9638,10 @@ function renderJigyou(){
   var guard = $('jigyouGuard'), wrap = $('jigyouWrap');
   if (!list.length) {
     guard.hidden = false; wrap.hidden = true;
-    guard.innerHTML = '事業が読み込まれていません。上の「📂 事業マスタを開く」で <b>事業.xlsx</b> を選ぶか、' +
+    /* 2026-12-16：フォルダを選べるブラウザでは 📁 を案内する（📂 は縮めた帯の「▾」の中） */
+    guard.innerHTML = '事業が読み込まれていません。' + (hasDirPicker()
+      ? '上の「📁 フォルダごと開く」で、<b>事業.xlsx</b> の入っているフォルダを選ぶか、'
+      : '上の「📂 事業マスタを開く」で <b>事業.xlsx</b> を選ぶか、') +
       '「⑦ 設定・データ」の「📋 デモデータ投入」をお試しください。' +
       '先方の 事業.xlsx に無い事業は、上の「＋ 事業を登録」で本システムに入力できます。';
     return;
