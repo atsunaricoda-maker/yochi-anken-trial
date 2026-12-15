@@ -202,6 +202,9 @@ details.intro[id^="intro-"]:not([open])>summary{display:inline-flex;min-height:0
 details.tpl-ph,details.more{margin:2px 0 10px}
 details.tpl-ph>summary,details.more>summary{cursor:pointer;font-size:12px;color:var(--accent-w)}
 details.more>.note{margin:4px 0 0 14px}
+/* 入力画面の枠の中の小見出し（欄が多い枠を、欄の並びは変えずに区切る） */
+.subhd{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--accent);border-bottom:1px solid var(--line2);padding:8px 0 2px}
+.subhd:first-child{padding-top:0}
 .ph-tbl{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:12px}
 .ph-tbl th,.ph-tbl td{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .ph-tbl th{width:11em;font-weight:400;color:var(--sub);white-space:nowrap}
@@ -10749,8 +10752,9 @@ function openProjForm(co){
                                                  : '事業の内容は ' + esc(toolName('事業マスタ')) + ' で直し、保存後に「↻ 読み直す」') + '</span></div>' +
     '<div class="grid w2">' +
       fld('所有権移転時期の特約', sel('itenTokuyaku', ITEN_TOKUYAKU, itenOf(co)), false, '所有権移転時期の特約') +
-      '<div class="calcbox">登記帳票の「原因日付」、承諾書の「２」の段数（2段／4段）、契約書の第4条（{所有権移転時期}）を決めます。' +
-      '選んでいない事業は「' + esc(ITEN_DEFAULT) + '」です（settings.js の「所有権移転時期の特約の既定」）。</div>' +
+      '<details class="more"><summary>？ くわしく（この欄で決まること・選ばないとき）</summary>' +
+      '<p class="note">登記帳票の「原因日付」、承諾書の「２」の段数（2段／4段）、契約書の第4条（{所有権移転時期}）を決めます。' +
+      '選んでいない事業は「' + esc(ITEN_DEFAULT) + '」です（settings.js の「所有権移転時期の特約の既定」）。</p></details>' +
     '</div>' +
     /* v0.5.0：契約書の書式の系統と、契約書の前文の施行者・丙（利益享受者）の上書き（空＝自動） */
     (function(){
@@ -10760,8 +10764,9 @@ function openProjForm(co){
       return '<div class="grid w2">' +
         fld('契約書の書式', selKV('shoshiki', [''].concat(SHOSHIKI_KEYS), ['既定（' + defS + '）'].concat(SHOSHIKI_KEYS),
           SHOSHIKI_KEYS.indexOf(ex0.shoshiki) >= 0 ? ex0.shoshiki : '')) +
-        '<div class="calcbox">公社の様式の契約書を「公社（県単・市町）」と「国」のどちらで作るかです。帳票の書式と違うと、出力前チェックに出ます。' +
-        '既定は settings.js の「事業区分ごとの書式」（無ければ公社（県単・市町））。</div>' +
+        '<details class="more"><summary>？ くわしく（この欄で決まること・既定）</summary>' +
+        '<p class="note">公社の様式の契約書を「公社（県単・市町）」と「国」のどちらで作るかです。帳票の書式と違うと、出力前チェックに出ます。' +
+        '既定は settings.js の「事業区分ごとの書式」（無ければ公社（県単・市町））。</p></details>' +
         fld('施行者（契約書の前文・空なら自動）', inp('sekoushaText', ex0.sekoushaText || '', auto.sekousha)) +
         fld('利益享受者（丙・空なら自動）', inp('riekiText', ex0.riekiText || '', auto.rieki)) +
       '</div>' +
@@ -11941,32 +11946,38 @@ function openKeiyakuForm(co){
         '<div id="shaWrap">' + shaBodyHtml(kankei_co) + '</div>' +
       '</fieldset>' +
       '<fieldset class="fs"><legend>金額・日付</legend><div class="grid">' +
+        '<div class="subhd">金額の条件</div>' +
         fld('前払率（％・空なら既定 ' + blankRate(false) + '）', inp('rate', k.rate, String(blankRate(false)), 'inputmode="decimal"'), false, '前払率') +
         fld('中間払率（％・空なら中間金なし）', inp('chuRate', k.chuRate, '', 'inputmode="decimal"'), false, '中間払率') +
         fld('税控除区分', sel('taxKubun', TAX_KUBUN, k.taxKubun), false, '税控除区分') +
         fld('印紙額（円）', inp('inshi', k.inshi, '0', 'inputmode="decimal"')) +
+        '<div class="subhd">契約・支払・登記の日付</div>' +
         fld('契約日', dateInp('keiyakuDate', k.keiyakuDate)) +
         fld('前金支払日', dateInp('zenkinDate', k.zenkinDate)) +
         fld('中間金支払日', dateInp('chukinDate', k.chukinDate)) +
         fld('後金支払日', dateInp('atokinDate', k.atokinDate)) +
         fld('所有権移転日（空なら特約から自動）', dateInp('itenDate', k.itenDate)) +
         fld('登記日', dateInp('tokiDate', k.tokiDate)) +
+        '<div class="subhd">契約書・台帳に出す期限</div>' +
         /* v0.5.0：公社の様式の契約書に出す期限（空なら「令和　　年　　月　　日」で印刷） */
         fld('引渡期限（土地売買契約書）', dateInp('hikiwatashiDate', k.hikiwatashiDate), false, '引渡期限') +
         fld('収去期限（物件移転補償契約書）', dateInp('shukyoDate', k.shukyoDate), false, '収去期限') +
         /* v0.5.0 P6：補償台帳の「物件移転日」 */
         fld('物件移転日（補償台帳）', dateInp('bukkenItenDate', k.bukkenItenDate), false, '物件移転日') +
         /* v0.5.0 P3：支出負担行為伺（決裁）の起案日・番号（事業内通番は保存で振る・年度通番は伺書を初めて印刷するときか「番号を振る」） */
+        '<div class="subhd">伺書（支出負担行為伺）の起案日と番号</div>' +
         fld('起案日（支出負担行為伺）', dateInp('kianDate', k.kianDate), false, '起案日') +
         /* v0.5.0 P8：事業内通番も手で直せる（2台で同じ番号になったときに直す手段。空なら保存時に振る・一度振った番号は消せない） */
         fld('事業内通番（空なら保存時に振ります）', inp('ukagaiNo', k.ukagaiNo, '（保存時に振ります）', 'inputmode="numeric"'), false, '事業内通番') +
         fld('年度通番（空なら伺書を初めて印刷するときに振ります）', inp('nendoNo', k.nendoNo, '例 R9-1') +
           '<button type="button" class="btn sm" data-act="nendo-assign">番号を振る</button>', false, '年度通番') +
         /* v0.5.0 P4：税務の書類（申出日＝申出証明書・6か月の警告／買取等の区分＝買取証明書／税番号＝空なら契約co） */
+        '<div class="subhd">税務の書類</div>' +
         fld('申出日（買取り等の申出）', dateInp('moushideDate', k.moushideDate), false, '申出日') +
         fld('買取等の区分', sel('kaitoriKubun', withCur(KAITORI_KUBUN, k.kaitoriKubun), kaitoriKubunOf(k)), false, '買取等の区分') +
         fld('税番号（空なら契約co）', inp('zeiNo', k.zeiNo, k.co || '（保存時の契約co）'), false, '税番号') +
         '<div class="fullrow">' + outLogHtml(k) + '</div>' +
+        '<div class="subhd">摘要と計算の結果</div>' +
         '<div class="fullrow">' + fld('摘要', ta('tekiyo', k.tekiyo, 2)) + '</div>' +
         '<div class="fullrow">' + calcCondHtml() + '</div>' +
         '<div class="calcbox payOut">－</div>' +
