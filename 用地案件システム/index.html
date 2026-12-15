@@ -14,14 +14,15 @@
 [hidden]{display:none !important}
 
 :root{
-  --bg:#eceff4; --paper:#ffffff; --ink:#1b2430; --sub:#5d6875;
+  --bg:#eceff4; --paper:#ffffff; --ink:#1b2430; --sub:#414b57;
   --line:#c7d0da; --line2:#e3e8ee; --accent:#1f4e79; --accent-w:#2e6da4;
   --head:#e8eef5; --ok:#1b6e45; --warn:#8a5a00; --bad:#9d2a2a; --mute:#f5f7fa;
+  --inb:#75818e;   /* 入力欄の枠（白地で欄の場所が分かる濃さ） */
 }
 html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--ink);
-  font-family:"Segoe UI","Yu Gothic UI","Hiragino Kaku Gothic ProN","Noto Sans JP","MS PGothic",system-ui,sans-serif;
+  font-family:"Segoe UI","BIZ UDPGothic","BIZ UDPゴシック",Meiryo,"Yu Gothic UI","Hiragino Kaku Gothic ProN","Noto Sans JP","MS PGothic",system-ui,sans-serif;
   font-size:14px; line-height:1.6;
   -webkit-print-color-adjust:exact; print-color-adjust:exact;
 }
@@ -33,6 +34,31 @@ body{
 .hdr .hlink{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:4px;
   font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;white-space:nowrap}
 .hdr .hlink:hover{background:rgba(255,255,255,.15)}
+/* 文字の大きさ（標準・大・特大）。画面全体（#app）を同じ比率で広げる＝欄の幅も一緒に広がる。PC ごとに覚える。
+   候補の一覧と使い方ガイドの札は #app の外にあるので、字の大きさだけ合わせる。刷る中身（#printRoot）も #app の外＝変わらない */
+.hdr .fzsw{margin-left:auto;display:inline-flex;align-items:center;gap:0;font-size:12px;white-space:nowrap}
+.hdr .fzsw .fzlbl{margin-right:6px}
+.hdr .fzsw button{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;margin-left:-1px}
+.hdr .fzsw button:first-of-type{border-radius:4px 0 0 4px;margin-left:0}
+.hdr .fzsw button:last-of-type{border-radius:0 4px 4px 0}
+.hdr .fzsw button:hover{background:rgba(255,255,255,.15)}
+.hdr .fzsw button[aria-pressed="true"]{background:#fff;color:var(--accent);font-weight:700}
+.hdr .fzsw + .hlink{margin-left:0}
+html.fz-l #app{zoom:1.15}
+html.fz-xl #app{zoom:1.3}
+html.fz-l .modal-box{max-height:calc(100vh / 1.15 - 28px)}
+html.fz-xl .modal-box{max-height:calc(100vh / 1.3 - 28px)}
+html.fz-l .toast{max-width:calc(90vw / 1.15)}
+html.fz-xl .toast{max-width:calc(90vw / 1.3)}
+/* 帳票のプレビューの紙は広げない（広げた比率を割り戻す）＝刷った紙と同じ大きさ・同じ分かれ方のまま */
+html.fz-l #reportPreview{zoom:calc(1 / 1.15)}
+html.fz-xl #reportPreview{zoom:calc(1 / 1.3)}
+html.fz-l .pickitem{font-size:16px}
+html.fz-xl .pickitem{font-size:18px}
+html.fz-l #guideCard{font-size:15px}
+html.fz-xl #guideCard{font-size:17px}
+html.fz-l #guideCard h3{font-size:16px}
+html.fz-xl #guideCard h3{font-size:18px}
 .hdr .demo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:3px;
   background:#ffd966;color:#5a4300;font-size:11px;font-weight:700;vertical-align:1px}
 
@@ -65,7 +91,7 @@ body{
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .bar .lbl{color:var(--sub)}
 .bar strong{color:var(--accent)}
-.bar select{max-width:100%;min-height:34px;padding:4px 6px;border:1px solid var(--line);
+.bar select{max-width:100%;min-height:34px;padding:4px 6px;border:1px solid var(--inb);
   border-radius:4px;font:inherit;background:#fff}
 
 /* ---------- サマリ帯 ---------- */
@@ -149,11 +175,14 @@ table.tbl tfoot td{background:var(--head);font-weight:700}
 /* ---------- フォーム ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .grid.w2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);min-width:0}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--ink);min-width:0}
 .fld > span{line-height:22px}
+.fld > span{font-weight:600}   /* 項目名は入力した中身と同じ大きさ・濃い色・やや太く（どの欄かがすぐ分かる） */
 .fld > span em{color:var(--bad);font-style:normal}
-.in{padding:8px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:14px;
+.in{padding:8px;border:1px solid var(--inb);border-radius:4px;font:inherit;font-size:14px;font-weight:400;
   color:var(--ink);background:#fff;min-height:40px;width:100%}
+/* いま打っている欄は、太い枠と薄い黄色の地で囲む */
+.in:focus,.inl:focus,.bar select:focus{outline:3px solid var(--accent-w);outline-offset:0;border-color:var(--accent);background:#fffdf0}
 textarea.in{min-height:72px;resize:vertical;line-height:1.55}
 textarea.in.tall{min-height:260px;font-size:13px;font-family:"Consolas","Yu Gothic UI",monospace}
 .fullrow{grid-column:1/-1}
@@ -171,7 +200,7 @@ textarea.in.tall{min-height:260px;font-size:13px;font-family:"Consolas","Yu Goth
 .nextbox{margin:0 0 10px;border:1px solid var(--line);border-left:4px solid var(--accent);background:#fff;border-radius:6px;
   padding:7px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
 .nextbox b{color:var(--accent)}
-.nextbox .nx-d{font-size:12px;color:#5d6875;flex:1 1 320px}
+.nextbox .nx-d{font-size:12px;color:var(--sub);flex:1 1 320px}
 /* 画面ごとの「この画面でやること」：閉じているあいだは小さな「？」の1行（開くと今までの箱） */
 details.intro[id^="intro-"]:not([open]){border:0;background:none;padding:0;margin:0 0 4px;text-align:right}
 details.intro[id^="intro-"]:not([open])>summary{display:inline-flex;min-height:0;padding:2px 0;font-weight:400;font-size:12px;color:var(--accent-w)}
@@ -244,7 +273,7 @@ details.more>.note{margin:4px 0 0 14px}
   border-radius:4px;padding:8px 10px;font-size:13px}
 .calcbox b{color:var(--accent);font-size:15px}
 fieldset.fs{border:1px solid var(--line2);border-radius:5px;padding:10px;margin:0}
-fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
+fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 5px}
 
 /* ---------- モーダル ---------- */
 .modal{position:fixed;inset:0;background:rgba(20,28,38,.5);z-index:50;
@@ -299,7 +328,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 .bulkbar b{color:var(--accent);align-self:center}
 /* 行内編集の部品 */
 .pick{width:20px;height:20px;flex:0 0 auto;margin:0 2px 0 0;accent-color:#2e6da4}
-.inl{min-height:40px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;
+.inl{min-height:40px;padding:4px 6px;border:1px solid var(--inb);border-radius:4px;
   font:inherit;font-size:12px;background:#fff;color:var(--ink);max-width:100%}
 .inl.due{width:146px}
 .inl.asg{width:150px}
@@ -312,12 +341,15 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 /* ---------- トースト ---------- */
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
   background:#25313f;color:#fff;padding:9px 16px;border-radius:5px;font-size:13px;
-  z-index:80;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  z-index:80;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3);
+  pointer-events:none}   /* 通知は最長12秒出る。下にある「保存」「キャンセル」を押せなくしない */
 
 /* ---------- 帳票（画面プレビュー／印刷共通） ---------- */
 /* 画面では横に溢れさせない。flex の子なので min-width:0 を付けないと
    中の表が親を押し広げてしまい、overflow-x:auto が効かない（375pxで実測） */
 .panel > *{min-width:0}
+/* 帳票の紙の中（プレビューと刷る中身）は、画面の書体を変えても今までの書体のまま＝改ページの位置を変えない */
+.paper{font-family:"Segoe UI","Yu Gothic UI","Hiragino Kaku Gothic ProN","Noto Sans JP","MS PGothic",system-ui,sans-serif}
 .paper{background:#fff;color:#000;border:1px solid var(--line);border-radius:4px;
   padding:14mm;max-width:min(210mm,100%);min-width:0;margin:0 auto;
   font-size:11pt;line-height:1.75;overflow-x:auto}
@@ -532,6 +564,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 
   <header class="hdr">
     <h1><span id="appName">用地案件システム</span> <span id="appVer">v0.5.0</span><span class="demo">先方Excelが正本</span></h1>
+    <span class="fzsw" id="fzSw" role="group" aria-label="文字の大きさ"><span class="fzlbl">文字の大きさ</span><button type="button" data-act="font-size" data-id="m" aria-pressed="true">標準</button><button type="button" data-act="font-size" data-id="l" aria-pressed="false">大</button><button type="button" data-act="font-size" data-id="xl" aria-pressed="false">特大</button></span>
     <button type="button" class="hlink" data-act="guide-start">❓ 使い方</button>
   </header>
 
@@ -1126,6 +1159,7 @@ var IDB_STORE= 'audio';
 var IDB_DOCS = 'docs';
 var IDB_HANDLES = 'handles';
 var IDB_VER  = 3;
+var LS_FONT = 'yochiLite.fontSize';   /* 文字の大きさ（m＝標準・l＝大・xl＝特大）。PC ごと。当方データの全消去では消さない */
 var LS_DEVICE = 'yochiLite.device';   /* 端末を見分ける乱数id（契約の「作成端末」） */
 
 /* --- settings.js（同じフォルダ）の値を優先し、無ければ内蔵既定値。
@@ -9487,6 +9521,35 @@ function guideShow(){
   if (top + 170 > window.innerHeight) top = Math.max(8, r.top - 180);
   card.style.top = top + 'px';
   card.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 380)) + 'px';
+}
+
+/* ---- 文字の大きさ（標準・大・特大）----
+   <html> に fz-l／fz-xl を付けるだけ（大きさそのものは CSS）。覚える先は LS_FONT＝この PC のブラウザだけ（共有のファイルには書かない） */
+var FONT_SIZES = ['m', 'l', 'xl'];
+function fontSizeGet(){
+  var v = '';
+  try { v = localStorage.getItem(LS_FONT) || ''; } catch (e) { v = ''; }
+  return FONT_SIZES.indexOf(v) >= 0 ? v : 'm';
+}
+function fontSizeApply(k){
+  if (FONT_SIZES.indexOf(k) < 0) k = 'm';
+  var h = document.documentElement;
+  if (h) {
+    var c = String(h.className || '').replace(/(^|\s)fz-[a-z]+(?=\s|$)/g, '').replace(/^\s+|\s+$/g, '');
+    if (k !== 'm') c = (c ? c + ' ' : '') + 'fz-' + k;
+    h.className = c;
+  }
+  var sw = $('fzSw');
+  if (sw && typeof sw.querySelectorAll === 'function') {
+    var bs = sw.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-id') === k ? 'true' : 'false');
+  }
+  return k;
+}
+function fontSizeSet(k){
+  k = fontSizeApply(k);
+  try { localStorage.setItem(LS_FONT, k); } catch (e) { /* 覚えられなくても、この回は効く */ }
+  return k;
 }
 
 function renderAll(){
@@ -18173,6 +18236,7 @@ function bindEvents(){
       return;
     }
     if (act === 'guide-start') { guideStart(); return; }
+    if (act === 'font-size') { fontSizeSet(id); if (typeof pickClose === 'function') pickClose(); return; }
     if (act === 'guide-next')  { GUIDE_I++; guideShow(); return; }
     if (act === 'guide-prev')  { GUIDE_I--; guideShow(); return; }
     if (act === 'guide-end')   { guideEnd(true); return; }
@@ -18511,6 +18575,7 @@ function applyFeatureFlags(){
 
 function init(){
   load();
+  fontSizeApply(fontSizeGet());
   buildReportKindOptions();
   applyFeatureFlags();
   bindEvents();
