@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>まずこれだけ（用地案件システム 試用）</title>
+<style>
+  @page{size:A4 portrait;margin:12mm 14mm}
+  *{box-sizing:border-box}
+  body{margin:0;color:#111;font-family:"Yu Gothic UI","Meiryo",sans-serif;font-size:10.5pt;line-height:1.6}
+  main{max-width:182mm;margin:0 auto;padding:0}
+  h1{font-size:20pt;margin:0;line-height:1.3}
+  .sub{margin:2px 0 8px;font-size:10.5pt}
+  .box{border:1.5px solid #111;border-radius:6px;padding:6px 12px;margin:0 0 8px}
+  .box p{margin:0}
+  img{display:block;width:100%;border:1px solid #666;margin:6px 0 2px}
+  .cap{font-size:9pt;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;margin:0 0 8px}
+  td{border:1px solid #666;padding:4px 9px;vertical-align:top}
+  td.n{width:11mm;text-align:center;font-size:15pt;font-weight:bold;line-height:1.2}
+  td.c{width:10mm;text-align:center}
+  .chk{display:inline-block;width:5mm;height:5mm;border:1.5px solid #111;margin-top:2px}
+  b.btn{border:1px solid #111;border-radius:4px;padding:0 5px;white-space:nowrap}
+  .hint{font-size:9.5pt;display:block;margin-top:2px}
+  h2{font-size:12pt;margin:10px 0 4px;border-bottom:1.5px solid #111}
+  ul{margin:0;padding-left:1.3em}
+  .memo{border:1px solid #666;height:13mm;margin-top:4px}
+  footer{font-size:8.5pt;margin-top:6px}
+  @media screen{body{background:#f4f6f8}main{background:#fff;margin:16px auto;padding:24px;border:1px solid #d5dce3}}
+</style>
+</head>
+<body>
+<main>
+  <h1>まずこれだけ</h1>
+  <p class="sub">用地案件システム（仮称）の試用　／　今日お願いしたいのは、<b>3つのファイルを開いて、保存できる状態にする</b>ところまでです（10分ほど）。</p>
+
+  <div class="box">
+    <p>・画面にはタブやボタンがたくさんありますが、<b>今日さわるのは、いちばん上の帯のボタン4つだけ</b>です。ほかは見なくて構いません。</p>
+    <p>・開くファイルは、<b>試用キットの「試用データ」フォルダの中の3つだけ</b>にしてください（すべて架空のデータです）。<b>仕事で使っている本物のファイルは開かないでください。</b></p>
+    <p>・ブラウザは Windows の Edge か Chrome を使います。</p>
+  </div>
+
+  <img src="./filebar.png" alt="画面のいちばん上の帯。左から、1 事業マスタを開く、2 買収地データを開く、3 案件データを開く、4 案件データを新規作成">
+  <p class="cap">画面のいちばん上の帯。押すのは ①・②・③ と、あとから出てくる「🔓 このPCで保存できるようにする」です。<b>④「案件データを新規作成」は押しません。</b></p>
+
+  <table>
+    <tr><td class="n">0</td><td><b>試用キットを用意する</b><span class="hint">入口のページから「試用キット一式（zip）」を受け取り、右クリック →「すべて展開」でデスクトップに置きます。</span></td><td class="c"><span class="chk"></span></td></tr>
+    <tr><td class="n">1</td><td><b>本システムを開く</b><span class="hint">入口のページの「本システムを開く」を押します。暗い画面に「使い方ガイド」が出たら、「閉じる」を押して構いません。</span></td><td class="c"><span class="chk"></span></td></tr>
+    <tr><td class="n">2</td><td>① <b class="btn">📂 事業マスタを開く</b> を押し、「試用データ」の中の <b>事業.xlsx</b> を選んで「開く」</td><td class="c"><span class="chk"></span></td></tr>
+    <tr><td class="n">3</td><td>② <b class="btn">📂 買収地データを開く</b> を押し、「試用データ」の中の <b>買収地データ.xlsx</b> を選んで「開く」<span class="hint">ここで黄色い知らせ（⚠ 買収地データには…契約co…）と「未保存」「まだ開けていません」が出ます。<b>故障ではありません。</b>次の 4 で消えます。</span></td><td class="c"><span class="chk"></span></td></tr>
+    <tr><td class="n">4</td><td>③ <b class="btn">📂 案件データを開く</b> を押し、「試用データ」の中の <b>用地案件データ.xlsx</b> を選んで「開く」<span class="hint">途中で「案件データに、まだ保存していない変更があります。」と聞かれたら、［OK］を押します。</span></td><td class="c"><span class="chk"></span></td></tr>
+    <tr><td class="n">5</td><td><b class="btn">🔓 このPCで保存できるようにする</b> を押し、ブラウザが聞いてきたら許可する<span class="hint">ファイルの名前の横に「読み取り専用」と出ているときだけ、このボタンが出ます。</span></td><td class="c"><span class="chk"></span></td></tr>
+  </table>
+
+  <h2>できた、の目印</h2>
+  <ul>
+    <li>いちばん上の帯に、<b>事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx</b> の3つの名前が出ている</li>
+    <li>「読み取り専用」の印と、「🔓 このPCで保存できるようにする」のボタンが消えている</li>
+  </ul>
+  <p style="margin:4px 0 0">ここまでで終わりです。時間があれば、「③ 契約」のタブを押すと、見本の契約が1件見られます（見るだけで構いません）。</p>
+
+  <h2>教えてほしいこと</h2>
+  <ul>
+    <li>どの番号で手が止まりましたか（番号だけで構いません）</li>
+    <li>どのボタン・どの言葉が、何のことかわかりませんでしたか</li>
+    <li>ブラウザの許可の画面には、何と出ましたか（スマホで写真を撮ってもらえると助かります）</li>
+  </ul>
+  <div class="memo"></div>
+
+  <footer>本システム v0.5.0（試用）　／　くわしい説明は「操作手順書_0.1案.pdf」の「本システムを開く」〜「このPCで保存できるようにする」の節にあります。</footer>
+</main>
+</body>
+</html>
