@@ -183,6 +183,28 @@ details.intro[id^="intro-"]:not([open])>summary{display:inline-flex;min-height:0
 .cardhead details.more>summary::-webkit-details-marker{display:none}
 .cardhead details.more[open]{flex:1 0 100%;order:9}
 .cardhead details.more[open] .note{margin-top:6px}
+/* ⑦ 設定・データ：区切りの見出し（.sechead）・区切りへ飛ぶ帯（.secnav）・帳票の文面の一覧（.tpl-*）・使える語（.ph） */
+.secnav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--sub)}
+.sechead{margin:10px 0 -4px;padding:0 2px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-bottom:2px solid var(--accent-w)}
+.sechead h2{margin:0;font-size:15px;border:0;padding:0 0 4px}
+.sechead .note{margin:0 0 4px}
+.tpl-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tpl-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:0;border-top:1px solid var(--line);padding:7px 10px;cursor:pointer}
+.tpl-item:first-child{border-top:0}
+.tpl-item:hover{background:#f3f6fa}
+.tpl-item.on{background:#e8f0fa;font-weight:700}
+.tpl-item .tpl-arw{flex:none;width:1em;color:var(--sub)}
+.tpl-item .tpl-nm{flex:1 1 auto;min-width:0}
+.tpl-mod{flex:none;font-size:11px;font-weight:400;color:#8a5a00;border:1px solid #d9b25a;border-radius:10px;padding:0 7px;background:#fff8e6}
+.tpl-edit{border-top:1px solid var(--line);padding:10px;background:#fafbfd}
+.tpl-edit textarea.tall{min-height:22em}
+details.tpl-ph{margin:2px 0 10px}
+details.tpl-ph>summary{cursor:pointer;font-size:12px;color:var(--accent-w)}
+.ph-tbl{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:12px}
+.ph-tbl th,.ph-tbl td{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.ph-tbl th{width:11em;font-weight:400;color:var(--sub);white-space:nowrap}
+.ph{font:inherit;font-size:12px;font-family:Consolas,"Yu Gothic UI",monospace;margin:0 4px 4px 0;padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+.ph:hover{background:#e8f0fa;border-color:var(--accent-w)}
 /* 事業を選んだ直後：選んだ事業の分に切り替わるタブ（②〜⑥）を少しの間だけ光らせる */
 .tabbar.pickflash [data-tab="tochi"],.tabbar.pickflash [data-tab="keiyaku"],.tabbar.pickflash [data-tab="kousho"],
 .tabbar.pickflash [data-tab="task"],.tabbar.pickflash [data-tab="chouhyou"]{background:#fff3cf;box-shadow:inset 0 -3px 0 #f2b84b}
@@ -245,19 +267,21 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   border-radius:19px;font:inherit;font-size:13px;cursor:pointer;color:var(--sub)}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .tasklist{display:flex;flex-direction:column;gap:6px}
-.taskrow{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;background:#fff;
+.taskrow{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#fff;
   border:1px solid var(--line2);border-radius:5px}
 .taskrow.done{background:#f6f8f6;color:var(--sub)}
 .taskrow.od{border-color:#e2b6b6;background:#fdf6f6}
-.chk{flex:0 0 auto;width:44px;height:44px;border:1px solid var(--line);background:#fff;
+.chk{flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line);background:#fff;
   border-radius:5px;font-size:20px;line-height:1;cursor:pointer;color:var(--accent)}
-.taskmain{flex:1 1 auto;min-width:0}
-.tasktitle{font-size:14px;word-break:break-word}
+.taskmain{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}
+.tasktitle{font-size:14px;word-break:break-word;flex:1 1 220px}
 .taskrow.done .tasktitle{text-decoration:line-through}
-.taskmeta{font-size:11px;color:var(--sub);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px;word-break:break-word}
+.taskmeta{font-size:11px;color:var(--sub);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;word-break:break-word;flex:0 1 auto}
+.taskrow .inl{min-height:32px}
 .taskmeta .due.od{color:var(--bad);font-weight:700}
 .taskmeta .due.td{color:var(--warn);font-weight:700}
-.taskact{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
+.taskact{flex:0 0 auto;display:flex;flex-direction:row;align-items:center;gap:4px}
+.taskact .btn{min-height:32px}
 .lgroup{border:1px solid var(--line2);border-radius:5px;padding:9px;background:#fff;margin-bottom:8px}
 .lgroup h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
 .prog{height:9px;background:var(--line2);border-radius:5px;overflow:hidden;margin:4px 0 7px}
@@ -268,7 +292,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   background:#eef5fc;border:1px solid #a9c4de;border-radius:5px;padding:8px 10px;margin-bottom:10px}
 .bulkbar b{color:var(--accent);align-self:center}
 /* 行内編集の部品 */
-.pick{width:20px;height:20px;flex:0 0 auto;margin:12px 2px 0 0;accent-color:#2e6da4}
+.pick{width:20px;height:20px;flex:0 0 auto;margin:0 2px 0 0;accent-color:#2e6da4}
 .inl{min-height:40px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;
   font:inherit;font-size:12px;background:#fff;color:var(--ink);max-width:100%}
 .inl.due{width:146px}
@@ -276,7 +300,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 .inl-txt{cursor:text;border-bottom:1px dashed var(--line);display:inline-block;min-width:60px}
 .inl-txt:hover{background:#fffbe8}
 .savedmark{font-size:11px;color:var(--ok);white-space:nowrap;min-height:14px;display:block;text-align:right}
-.wipbtn{min-height:34px;padding:4px 8px;font-size:12px}
+.taskact .savedmark{min-width:38px}
+.wipbtn{min-height:32px;padding:4px 8px;font-size:12px}
 
 /* ---------- トースト ---------- */
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
@@ -737,8 +762,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
       <div class="guard" id="taskGuard" hidden>先に「① 事業」タブで事業を選択してください。</div>
       <div id="taskMain" style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
-          <h2>タスク（登記coごとの標準工程）</h2>
-          <p class="note"><b>買収地データのある登記</b>に、標準工程（⑦設定で編集可）のタスクが自動で作られます。☐をタップで完了／再タップで戻せます。</p>
+          <h2>タスク</h2>
+          <p class="note"><b>買収地データのある登記</b>に、決まった順番のタスクが自動で作られます（順番は ⑦ 設定・データの「自動で作るタスクの順番」で直せます）。☐ を押すと完了、もう一度押すと戻せます。</p>
           <div class="chips" id="taskChips">
             <button type="button" class="chip" data-filter="overdue" aria-pressed="false">期限切れ</button>
             <button type="button" class="chip" data-filter="today"   aria-pressed="false">今日</button>
@@ -825,6 +850,11 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
 
     <section class="panel" id="panel-settei" role="tabpanel">
       <details class="intro" id="intro-settei" hidden></details>
+      <div class="secnav" id="secNav">このタブの中：
+        <button type="button" class="btn sm" data-act="sec-go" data-id="secShared">みんなに効く設定</button>
+        <button type="button" class="btn sm" data-act="sec-go" data-id="secTpl">帳票の文面</button>
+        <button type="button" class="btn sm" data-act="sec-go" data-id="secData">データと控え（困ったとき）</button>
+      </div>
       <div class="card" id="ruleCard">
         <h2>複数のPCで使うときの決めごと</h2>
         <p class="note">
@@ -838,6 +868,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
           ⑤ 消した契約は行として残します（＝他のPCにも「消えた」ことが伝わります）。
         </p>
       </div>
+      <div class="sechead" id="secShared"><h2>みんなに効く設定</h2>
+        <p class="note">ここから「帳票の文面」までは、<b>全員共通</b>の設定です。直した値は 💾 で共有の案件データに書かれ、ほかの PC には開いたときか ↻ 読み直す で届きます（人ごと・PC ごとには分かれません）。</p></div>
       <div class="card">
         <h2>起業者（甲欄）の供給元</h2>
         <p class="note">通常は <b>事業の担当事務所 → 担当事務所マスター</b>（施行者名称1＋2／契約者＋契約者名／契約者住所）から自動で入ります。
@@ -899,17 +931,22 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
       </div>
 
       <div class="card">
-        <h2>標準工程テンプレート</h2>
-        <p class="note">1行1工程。買収地データのある登記に、この順番でタスクが自動生成されます。</p>
+        <h2>自動で作るタスクの順番（標準工程テンプレート）</h2>
+        <p class="note">買収地データのある登記ごとに、「⑤ タスク」のタブに、ここに並べた工程のタスクをこの順番で自動で作ります。1行に1つ書きます。
+          直した内容は、<b>欄を離れたとき</b>に確定します（工程を外す・名前を変えるときは、作り済みのタスクをどうするかの確認が出ます）。</p>
         <label class="fld"><span>工程（1行1件）</span><textarea class="in" id="setSteps" rows="12"></textarea></label>
         <div class="btnrow" style="margin-top:8px">
           <button type="button" class="btn" data-act="reset-steps">既定に戻す</button>
         </div>
       </div>
 
+      <div class="sechead" id="secTpl"><h2>帳票の文面</h2>
+        <p class="note">契約書・登記の書類・委任状・税務の書類の文面です。これも全員共通です。</p></div>
       <div class="card">
-        <h2>契約書テンプレート</h2>
-        <p class="note">使えるプレースホルダ：<code>{事業名} {起業者} {担当者} {権利者} {権利者住所} {所在} {地番} {地目} {面積} {持分} {代金} {前金} {後金} {契約日} {契約日和暦} {登記先} {前金支払期限} {後金支払期限}<br>
+        <h2>帳票の文面（契約書テンプレート）</h2>
+        <p class="note">直したい帳票の名前を押すと、その帳票の文面だけが開きます。開いた所の「？ 使える語」で、差し込みの語（<code>{事業名}</code> など）を押して文面に入れられます。
+          「直してあります」の印は、同梱の初めの文面から変えてある帳票です。</p>
+        <p class="note" id="phSrc" hidden>使えるプレースホルダ：<code>{事業名} {起業者} {担当者} {権利者} {権利者住所} {所在} {地番} {地目} {面積} {持分} {代金} {前金} {後金} {契約日} {契約日和暦} {登記先} {前金支払期限} {後金支払期限}<br>
           3回払い（v0.5.0）：{中間金} {補償中間金} {中間払率} {中間金支払日} {支払の内訳}<br>
           公社の様式（v0.5.0）：{公社名称} {公社所在地} {公社代表者役職} {公社代表者} {公社代表者表示} {公社登記肩書} {会社法人等番号} {施行者} {利益享受者} {事業名（事業を除く）} {甲の署名欄} {契約者の人数}<br>
           公社の様式の契約書の金額・期限（v0.5.0）：{頭書の金額} {土地代金} {立木代金} {補償金} {物件移転料等補償金} {残地補償金} {前払金} {後払金} {引渡期限} {収去期限}<br>
@@ -927,6 +964,8 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
         <div id="tplEditors"></div>
       </div>
 
+      <div class="sechead" id="secData"><h2>データと控え（困ったとき）</h2>
+        <p class="note">ふだんは触りません。PC の入れ替え、ファイルが壊れたとき、改編したあとの確認に使います。</p></div>
       <div class="card">
         <h2>データ</h2>
         <p class="note">先方のデータ（事業・登記・買収地・関係者・物件補償）は <b>先方のExcelが正本</b>です。
@@ -10216,23 +10255,44 @@ function kigyoushaOf(p){
   return out;
 }
 
+/* ===== 6-a. ⑦の帳票の文面：一覧から1つだけ開く =====
+   帳票の名前を並べ（.tpl-item）、押した1つだけ、その下に文面の欄・ボタン・使える語・見本の箱を出す。
+   ★以前は全部の帳票の欄（17個）を開いたまま並べていて、⑦のタブが画面12枚ぶんの長さになっていた。
+   TPL_OPEN は覚えない（開き直すと全部閉じている）。欄・ボタン・見本の箱の印（data-tpl・tpl-preview・data-tplprev）は今までと同じ */
+var TPL_OPEN = '';
+/** 同梱の初めの文面から直してある帳票か（🩺 の「⑦で直した文面を使っている帳票」と同じ見分け方＝tplEdited） */
+function tplIsModified(key){
+  return !!tplEdited(key, (STATE.local.settings.tpls || {})[key]);
+}
 function renderTplEditors(){
   var box = $('tplEditors');
   if (!box) return;
   var list = tplReports();
-  if (box.getAttribute('data-built') !== 'yes') {
-    box.innerHTML = list.map(function(d){
-      return '<label class="fld"><span>' + esc(d.label) + '</span>' +
-        '<textarea class="in tall" data-tpl="' + esc(d.key) + '" rows="14"></textarea></label>' +
-        '<div class="btnrow" style="margin:8px 0 14px">' +
+  if (TPL_OPEN && !list.some(function(d){ return d.key === TPL_OPEN; })) TPL_OPEN = '';
+  var sig = list.map(function(d){ return d.key; }).join('|') + '||' + TPL_OPEN;
+  if (box.getAttribute('data-built') !== sig) {
+    box.innerHTML = '<div class="tpl-list">' + list.map(function(d){
+      var on = d.key === TPL_OPEN;
+      var h = '<button type="button" class="tpl-item' + (on ? ' on' : '') + '" data-act="tpl-open" data-id="' + esc(d.key) + '" aria-expanded="' + (on ? 'true' : 'false') + '">' +
+        '<span class="tpl-arw">' + (on ? '▾' : '▸') + '</span><span class="tpl-nm">' + esc(d.label) + '</span>' +
+        '<span class="tpl-mod" data-tplmod="' + esc(d.key) + '" hidden>直してあります</span></button>';
+      if (!on) return h;
+      return h + '<div class="tpl-edit"><label class="fld"><span>文面（打つとすぐこの端末に控え、💾 で全員に配ります）</span>' +
+        '<textarea class="in tall" data-tpl="' + esc(d.key) + '" rows="18"></textarea></label>' +
+        '<div class="btnrow" style="margin:8px 0 10px">' +
         '<button type="button" class="btn" data-act="reset-tpl" data-id="' + esc(d.key) + '">既定に戻す</button>' +
-        '<button type="button" class="btn" data-act="tpl-preview" data-id="' + esc(d.key) + '">👁 見本を見る</button></div>' +
-        '<div class="paper tplprev" data-tplprev="' + esc(d.key) + '" hidden style="margin:-6px 0 18px"></div>';
-    }).join('');
-    box.setAttribute('data-built', 'yes');
+        '<button type="button" class="btn" data-act="tpl-preview" data-id="' + esc(d.key) + '">' + (TPL_PREV_OPEN[d.key] ? '👁 見本を閉じる' : '👁 見本を見る') + '</button>' +
+        '<button type="button" class="btn" data-act="tpl-open" data-id="' + esc(d.key) + '">✕ この文面を閉じる</button></div>' +
+        '<details class="tpl-ph"><summary>？ 使える語（押すと、文面のカーソルの位置に入ります）</summary>' + phTableHtml(phGroups(phSource())) + '</details>' +
+        '<div class="paper tplprev" data-tplprev="' + esc(d.key) + '" hidden style="margin:0 0 6px"></div></div>';
+    }).join('') + '</div>';
+    box.setAttribute('data-built', sig);
   }
   var focused = document.activeElement;
   list.forEach(function(d){
+    var md = box.querySelector('[data-tplmod="' + cssEsc(d.key) + '"]');
+    if (md) md.hidden = !tplIsModified(d.key);
+    if (d.key !== TPL_OPEN) return;
     var el = box.querySelector('[data-tpl="' + cssEsc(d.key) + '"]');
     if (!el || el === focused) return;
     var v = tplText(d.key);
@@ -10240,6 +10300,87 @@ function renderTplEditors(){
   });
   tplPrevTargets();
   renderTplPreviews();       /* v0.5.0 P9C：開いている見本だけ描き直す（契約・設定が変わったとき） */
+}
+/** 一覧の帳票の名前を押した：その文面を開く。開いているものを押したら閉じる。ほかの文面と、その見本は閉じる */
+function tplOpen(key){
+  if (!reportDef(key)) return;
+  var was = TPL_OPEN;
+  TPL_OPEN = (was === key) ? '' : key;
+  if (was) TPL_PREV_OPEN[was] = false;
+  renderTplEditors();
+}
+/** ⑦の文面の欄の中身が変わった（打った・使える語を入れた）：その帳票だけ控え、項目の日時を押す */
+function tplTextChanged(key, value){
+  if (!STATE.local.settings.tpls) STATE.local.settings.tpls = {};     /* v0.5.0 P9A：直した帳票だけ持つ */
+  STATE.local.settings.tpls[key] = value;
+  settingsChanged('帳票テンプレート.' + key);
+  save(); renderReport();
+  var box = $('tplEditors'), md = box ? box.querySelector('[data-tplmod="' + cssEsc(key) + '"]') : null;
+  if (md) md.hidden = !tplIsModified(key);
+  tplPrevSoon(key);            /* v0.5.0 P9C：見本を開いていれば、少し待って描き直す */
+}
+
+/* ---- 使える語（差し込みの語・表・改ページ）：分類ごとの表にして、押すと文面に入れる ----
+   語の一覧の元は、⑦の画面に隠して置いてある文（#phSrc＝「使えるプレースホルダ：…」。語を足すときは今までどおりそこに書く） */
+function phSource(){
+  var e = $('phSrc');
+  return e ? String(e.innerHTML || '') : '';
+}
+/** 元の文を、分類ごとの語の並びに直す。［表：…］と［改ページ］は、どの行にあっても「表・改ページ」にまとめる */
+function phGroups(src){
+  var groups = [], byLabel = {}, tbl = [];
+  function add(label, tok){
+    if (!byLabel[label]) { byLabel[label] = { label:label, toks:[] }; groups.push(byLabel[label]); }
+    if (byLabel[label].toks.indexOf(tok) < 0) byLabel[label].toks.push(tok);
+  }
+  String(src == null ? '' : src).replace(/<\/?code>/g, '').split(/<br\s*\/?>/).forEach(function(line){
+    var t = line.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    (t.match(/［[^［］]+］/g) || []).forEach(function(x){ if (tbl.indexOf(x) < 0) tbl.push(x); });
+    t.split(/／(?=[^{}／：]+：)/).forEach(function(seg){
+      var toks = seg.match(/\{[^{}]+\}/g);
+      if (!toks) return;
+      var m = /^([^{}]*?)[：:]\s*\{/.exec(seg);
+      var label = m ? m[1].replace(/（v[\d.]+）/g, '').trim() : '';
+      if (!label || label === '使えるプレースホルダ') label = '基本';
+      toks.forEach(function(x){ add(label, x); });
+    });
+  });
+  if (tbl.length) groups.push({ label:'表・改ページ', toks:tbl });
+  return groups;
+}
+function phTableHtml(groups){
+  if (!groups.length) return '';
+  return '<table class="ph-tbl"><tbody>' + groups.map(function(g){
+    return '<tr><th>' + esc(g.label) + '</th><td>' + g.toks.map(function(x){
+      return '<button type="button" class="ph" data-act="ph-insert" data-id="' + esc(x) + '">' + esc(x) + '</button>';
+    }).join('') + '</td></tr>';
+  }).join('') + '</tbody></table>' +
+  '<p class="note" style="margin:0">知らない語は空になります（🩺 整合性チェックに出ます）。改行はそのまま段落になります。' +
+  '「表・改ページ」の語は、その行にそれだけを書きます（押すと前後に改行を足して入れます）。</p>';
+}
+/** 入れた後の文と、カーソルの位置を返す。［…］の語は、行の途中なら前後に改行を足す */
+function phInsertText(text, start, end, tok){
+  text = String(text == null ? '' : text);
+  if (!(start >= 0) || start > text.length) start = text.length;
+  if (!(end >= start) || end > text.length) end = start;
+  var head = text.slice(0, start), tail = text.slice(end), ins = String(tok);
+  if (ins.charAt(0) === '［') {
+    if (head !== '' && head.charAt(head.length - 1) !== '\n') ins = '\n' + ins;
+    if (tail.charAt(0) !== '\n') ins = ins + '\n';
+  }
+  return { text: head + ins + tail, caret: head.length + ins.length };
+}
+/** 「使える語」の語を押した：開いている文面のカーソルの位置（選んでいればその範囲）に入れる */
+function phInsert(tok){
+  var box = $('tplEditors');
+  if (!box || !TPL_OPEN || !tok) return false;
+  var ta = box.querySelector('[data-tpl="' + cssEsc(TPL_OPEN) + '"]');
+  if (!ta) return false;
+  var r = phInsertText(ta.value, ta.selectionStart, ta.selectionEnd, tok);
+  ta.value = r.text;
+  try { ta.focus(); ta.setSelectionRange(r.caret, r.caret); } catch (e) {}
+  tplTextChanged(TPL_OPEN, ta.value);
+  return true;
 }
 
 /* ===== 6-b. ⑦の帳票テンプレートの見本（v0.5.0） =====
@@ -17792,11 +17933,7 @@ function bindEvents(){
     if (!el || !el.getAttribute) return;
     var k = el.getAttribute('data-tpl');
     if (!k) return;
-    if (!STATE.local.settings.tpls) STATE.local.settings.tpls = {};     /* v0.5.0 P9A：直した帳票だけ持つ */
-    STATE.local.settings.tpls[k] = el.value;
-    settingsChanged('帳票テンプレート.' + k);
-    save(); renderReport();
-    tplPrevSoon(k);            /* v0.5.0 P9C：見本を開いていれば、少し待って描き直す */
+    tplTextChanged(k, el.value);
   });
   /* v0.5.0 P9C：見本に使う契約を変えたら、開いている見本を描き直す */
   if ($('tplPrevTarget')) $('tplPrevTarget').addEventListener('change', function(){ renderTplPreviews(); });
@@ -18270,7 +18407,7 @@ function bindEvents(){
     /* 設定・データ */
     if (act === 'reset-steps') {
       /* v0.4.8：中身（外す・名前を変える・動かす）の見える確認を1回だけ出す */
-      var rs = commitSteps(DEFAULT_STEPS.slice(), { head:'標準工程テンプレートを既定に戻します。' });
+      var rs = commitSteps(DEFAULT_STEPS.slice(), { head:'自動で作るタスクの順番（標準工程テンプレート）を既定に戻します。' });
       if (rs === null) { toast('既定に戻すのを取りやめました'); return; }
       if (!rs) { toast('すでに既定の工程です'); renderSettings(); return; }
       save(); renderAll();
@@ -18289,6 +18426,9 @@ function bindEvents(){
       toast('既定に戻しました');
       return;
     }
+    if (act === 'tpl-open')           { tplOpen(id); return; }            /* ⑦の帳票の文面：一覧から1つ開く・閉じる */
+    if (act === 'ph-insert')          { phInsert(id); return; }           /* 使える語を文面に入れる */
+    if (act === 'sec-go')             { var sg = $(id); if (sg && sg.scrollIntoView) sg.scrollIntoView({ block:'start' }); return; }
     if (act === 'tpl-preview')        { toggleTplPreview(id); return; }   /* v0.5.0 P9C：⑦の帳票テンプレートの見本 */
     if (act === 'diagnose')           { diagnose(); return; }
     if (act === 'reset-all-settings') { resetAllSettings(); return; }
