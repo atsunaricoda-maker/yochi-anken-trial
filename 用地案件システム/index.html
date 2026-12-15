@@ -198,8 +198,9 @@ details.intro[id^="intro-"]:not([open])>summary{display:inline-flex;min-height:0
 .tpl-mod{flex:none;font-size:11px;font-weight:400;color:#8a5a00;border:1px solid #d9b25a;border-radius:10px;padding:0 7px;background:#fff8e6}
 .tpl-edit{border-top:1px solid var(--line);padding:10px;background:#fafbfd}
 .tpl-edit textarea.tall{min-height:22em}
-details.tpl-ph{margin:2px 0 10px}
-details.tpl-ph>summary{cursor:pointer;font-size:12px;color:var(--accent-w)}
+details.tpl-ph,details.more{margin:2px 0 10px}
+details.tpl-ph>summary,details.more>summary{cursor:pointer;font-size:12px;color:var(--accent-w)}
+details.more>.note{margin:4px 0 0 14px}
 .ph-tbl{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:12px}
 .ph-tbl th,.ph-tbl td{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .ph-tbl th{width:11em;font-weight:400;color:var(--sub);white-space:nowrap}
@@ -613,10 +614,13 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
       <div id="tochiMain" style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
           <h2>登記データ × 買収地データ（結合）</h2>
-          <p class="note"><span class="readonly">表示のみ。変更は <span data-tool="買収地管理">買収地管理ツール</span> で行い、保存後に「↻ 読み直す」</span>
-            本ツールでは「登記補足」（嘱託書・承諾書などの登記帳票に使う当方の項目）だけを編集します。
-            地積の表示は先方の規則（宅地・鉱泉地は小数2位、他は整数）に合わせています。
-            先方のデータに無い筆は「＋ 筆を登録」で入力できます（「当方入力」の印の行だけ直す・削除できます）。</p>
+          <p class="note">この表は<b>見るだけ</b>です。ここで入れられるのは、行の右の「登記補足」「物件補償」「残地」と、「＋ 筆を登録」で足す筆です。</p>
+          <details class="more" id="moreToki"><summary>？ くわしく（直したいとき・地積の表示・筆の登録）</summary>
+            <p class="note">表の中身を直すときは、<span data-tool="買収地管理">買収地管理ツール</span> で直して保存し、上の「↻ 読み直す」を押します。</p>
+            <p class="note">「登記補足」は、嘱託書・承諾書などの登記の帳票に使う、本システムだけの項目です。</p>
+            <p class="note">地積の表示は先方の規則（宅地・鉱泉地は小数2位、他は整数）に合わせています。</p>
+            <p class="note">先方のデータに無い筆は「＋ 筆を登録」で入力できます。あとから直す・削除できるのは、「当方入力」の印の行だけです。</p>
+          </details>
           <div class="btnrow"><button type="button" class="btn sm" data-act="own-toki-new">＋ 筆を登録</button></div>
           <div class="tw">
             <table class="tbl">
@@ -635,9 +639,12 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
         </div>
         <div class="card">
           <h2>関係者データ</h2>
-          <p class="note"><span class="readonly">氏名・住所・電話は表示のみ。変更は <span data-tool="買収地管理">買収地管理ツール</span> で行い、保存後に「↻ 読み直す」</span>
-            本ツールでは「法人の代表者」など交渉・登記帳票用の補足だけを編集します。
-            先方のデータに無い関係者は「＋ 関係者を登録」で入力できます（「当方入力」の印の行だけ直す・削除できます）。</p>
+          <p class="note">氏名・住所・電話は<b>見るだけ</b>です。ここで入れられるのは、行の右の「補足」「物件補償」と、「＋ 関係者を登録」で足す関係者です。</p>
+          <details class="more" id="moreKankei"><summary>？ くわしく（直したいとき・補足・関係者の登録）</summary>
+            <p class="note">氏名・住所・電話を直すときは、<span data-tool="買収地管理">買収地管理ツール</span> で直して保存し、上の「↻ 読み直す」を押します。</p>
+            <p class="note">「補足」は、「法人の代表者」など、交渉と登記の帳票に使う本システムだけの項目です。</p>
+            <p class="note">先方のデータに無い関係者は「＋ 関係者を登録」で入力できます。あとから直す・削除できるのは、「当方入力」の印の行だけです。</p>
+          </details>
           <div class="btnrow"><button type="button" class="btn sm" data-act="own-kankei-new">＋ 関係者を登録</button></div>
           <div class="tw">
             <table class="tbl">
@@ -845,6 +852,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
     <section class="panel" id="panel-master" role="tabpanel">
       <details class="intro" id="intro-master" hidden></details>
       <div class="warnbox" id="masterBanner"></div>
+      <div class="secnav" id="masterNav" hidden></div>
       <div id="masterBody" style="display:flex;flex-direction:column;gap:14px"></div>
     </section>
 
@@ -9104,7 +9112,8 @@ function masterRefCount(def, row){
 }
 
 /** マスタ表を1つ描く（列順は先方Excelの見出し順＝meta[sheet].cols） */
-function renderMasterTable(def){
+function renderMasterTable(def, idx){
+  var cid = (typeof idx === 'number') ? ' id="mcard-' + idx + '"' : '';   /* ⑧ の上の帯から飛ぶ先 */
   var meta = STATE.xl.meta[def.sheet];
   var bag = SHEETS[def.sheet] ? SHEETS[def.sheet].bag : null;
   var rows = (bag && STATE.xl[bag]) ? STATE.xl[bag] : [];
@@ -9120,7 +9129,7 @@ function renderMasterTable(def){
       ? 'いまは<b>デモデータ</b>を表示しています。⑧マスタは Excel の見出しをそのまま見せる画面なので、' +
         '実際の <b>' + esc(fileName) + '</b> を開くと表示されます。'
       : 'まだ読み込まれていません。上の「📂 ' + (def.file === 'jigyou' ? '事業マスタ' : '買収地データ') + 'を開く」で開いてください。';
-    return '<div class="card"><h2>' + esc(def.sheet) + '（' + (isDemo ? 'デモ表示中' : esc(fileName)) + '・閲覧のみ）</h2>' +
+    return '<div class="card"' + cid + '><h2>' + esc(def.sheet) + '（' + (isDemo ? 'デモ表示中' : esc(fileName)) + '・閲覧のみ）</h2>' +
       '<p class="note">' + why + '</p></div>';
   }
   var cols = meta.cols || [];
@@ -9134,7 +9143,7 @@ function renderMasterTable(def){
       return '<td class="nowrap">' + esc(v == null ? '' : v) + '</td>';
     }).join('') + '<td class="num">' + masterRefCount(def, r) + '</td></tr>';
   }).join('');
-  return '<div class="card"><h2>' + esc(def.sheet) + '（' + esc(fileName) + '・閲覧のみ）' +
+  return '<div class="card"' + cid + '><h2>' + esc(def.sheet) + '（' + esc(fileName) + '・閲覧のみ）' +
       '<span class="readonly">表示のみ。変更は ' + esc(tool) + ' で行い、保存後に「↻ 読み直す」</span></h2>' +
     '<p class="note" id="mct-' + esc(def.sheet) + '">' + esc(def.note) + '　全 ' + rows.length + ' 件' +
       (q ? '（' + shown.length + ' 件を表示）' : '') + '</p>' +
@@ -9174,7 +9183,14 @@ function renderMaster(){
   }
   var host = $('masterBody');
   if (!host) return;
-  host.innerHTML = MASTER_DEF.map(renderMasterTable).join('');
+  host.innerHTML = MASTER_DEF.map(function(d, i){ return renderMasterTable(d, i); }).join('');
+  var nav = $('masterNav');
+  if (nav) {
+    nav.innerHTML = 'このタブの中：' + MASTER_DEF.map(function(d, i){
+      return '<button type="button" class="btn sm" data-act="sec-go" data-id="mcard-' + i + '">' + esc(d.sheet) + '</button>';
+    }).join('');
+    nav.hidden = false;
+  }
 }
 
 /* ===== 6. 画面 ===== */
