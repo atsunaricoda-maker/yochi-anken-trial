@@ -167,6 +167,19 @@ textarea.in.tall{min-height:260px;font-size:13px;font-family:"Consolas","Yu Goth
 #guideCard h3{margin:0 0 6px;font-size:14px}
 #guideCard p{margin:0 0 10px;line-height:1.6}
 #guideCard .btnrow{justify-content:flex-end}
+/* 候補から選べる入力欄（2026-12-16）：欄か ▾ を押すと候補が出る */
+.pickwrap{position:relative;display:block;min-width:0}
+.pickwrap > .in{padding-right:34px}
+.pickbtn{position:absolute;right:1px;top:1px;bottom:1px;width:30px;padding:0;border:0;border-left:1px solid var(--line);
+  border-radius:0 3px 3px 0;background:var(--mute);color:var(--sub);font-size:10px;cursor:pointer}
+.pickbtn:hover{background:var(--head);color:var(--accent)}
+.picklist{position:fixed;z-index:90;overflow:auto;background:#fff;border:1px solid #9aa7b4;border-radius:5px;
+  box-shadow:0 6px 18px rgba(0,0,0,.2);padding:3px}
+.picklist[hidden]{display:none}
+.pickitem{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;font:inherit;font-size:14px;
+  color:var(--ink);border-radius:3px;cursor:pointer}
+.pickitem:hover,.pickitem.act{background:var(--head)}
+.pickitem.cur{font-weight:bold}
 .payrow{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:#fbfcfe}
 .payrow .btnrow{margin-top:6px}
 .chkline{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);min-height:40px}
@@ -405,7 +418,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   .rpt-page{break-after:page;page-break-after:always}
   .rpt-page:last-child{break-after:auto;page-break-after:auto}
   .rpt-break{border:none;margin:0;break-after:page;page-break-after:always}
-  #app,#guideMask,#guideRing,#guideCard{display:none !important}
+  #app,#guideMask,#guideRing,#guideCard,#pickList{display:none !important}
   #printRoot{display:block !important;border:none;border-radius:0;padding:0;margin:0;max-width:none;overflow:visible}
   .rpt-table{page-break-inside:auto}
   .rpt-table tr{page-break-inside:avoid}
@@ -2373,9 +2386,9 @@ var HINTS = cfgMap('ヒント', BUILTIN_HINTS);
 var BUILTIN_INTRO = {
   /* ★settings.js の『画面の説明』と同文にそろえる（settings.js が読めないときの控え）。
      食い違うと、settings.js を消した端末だけ v0.3 相当の説明に戻ってしまう。 */
-  'jigyou':['先方の <b>事業.xlsx</b> と <b>買収地データ.xlsx</b> を上のボタンで開き、共有フォルダの <b>用地案件データ.xlsx</b> を「📂 案件データを開く」で開きます（まだ無いとき＝組織で最初の1台だけ「🆕 案件データを新規作成」）。',
+  'jigyou':['「📁 フォルダごと開く」で共有フォルダを選ぶと、先方の <b>事業.xlsx</b>・<b>買収地データ.xlsx</b> と <b>用地案件データ.xlsx</b> がまとめて開きます（1つずつ開くときは「📂」のボタン。用地案件データがまだ無いとき＝組織で最初の1台だけ「🆕 案件データを新規作成」）。',
             '本ツールで作る契約・交渉記録・タスクは <b>用地案件データ.xlsx</b> に入ります（共有フォルダに1つだけ置きます）。',
-            '扱う事業を「選択中の事業」で選びます。以降のタブは、選んだ事業だけを表示します。',
+            '扱う事業は、下の一覧の行を押して選びます（上の「選択中の事業」の一覧でも選べます）。以降のタブは、選んだ事業だけを表示します。',
             '事業の行の「特約」で、所有権移転時期の特約・契約書の書式（公社（県単・市町）／国）・施行者と丙・予算科目・伺書の件名・税務署との事前協議を入れます（事業名・施行者など 事業.xlsx の項目は先方ツールで直します）。',
             '先方の 事業.xlsx に無い事業は「＋ 事業を登録」で入力できます（「当方入力」の印。用地案件データ.xlsx に保存し、先方の Excel は書き換えません）。'],
   'tochi':['選んだ事業の登記データと買収地データを結合して表示します。',
@@ -2821,6 +2834,154 @@ function inp(name, val, ph, extra){
   return '<input class="in" type="text" name="' + name + '" value="' + esc(val == null ? '' : val) +
          '" placeholder="' + esc(ph || '') + '" ' + (extra || '') + '>';
 }
+/* ---- 候補から選べる入力欄（2026-12-16・「選択式で入力できる内容は、文字を打たなくてもよいように」）----
+   欄か右の ▾ を押すと候補が出る。選ぶと値が入る（input・change を出す＝手で打ったのと同じ扱い）。
+   候補に無い値は今までどおり打てる（打つと候補を絞る）。候補が1つも無いときは、ただの入力欄（inp と同じ）。
+   ★datalist は使わない（値が入っていると候補が絞られて出ない・押せることが見た目で分からない）
+   ★値は name で読む（fv）＝入力欄そのものは今までと同じ input。候補は data-cands に JSON で持つ */
+var PICK_MAX = 80;
+function pickInp(name, val, ph, cands, extra){
+  var list = uniqStr(cands).slice(0, PICK_MAX);
+  if (!list.length) return inp(name, val, ph, extra);
+  return '<span class="pickwrap" data-cands="' + esc(JSON.stringify(list)) + '">' +
+    '<input class="in" type="text" name="' + name + '" value="' + esc(val == null ? '' : val) +
+    '" placeholder="' + esc(ph || '') + '" autocomplete="off" data-pick="1" ' + (extra || '') + '>' +
+    '<button type="button" class="pickbtn" data-act="pick-toggle" tabindex="-1" aria-label="候補から選ぶ" title="候補から選ぶ">▼</button></span>';
+}
+/** 過去に入れた値を、多く使った順に（同じ回数なら先に出た順）。消した行・空は数えない */
+function pastVals(rows, key){
+  var cnt = {}, order = [];
+  (rows || []).forEach(function(r){
+    if (!r || isDeleted(r)) return;
+    var s = String(r[key] == null ? '' : r[key]).trim();
+    if (!s) return;
+    if (!cnt[s]) { cnt[s] = 0; order.push(s); }
+    cnt[s]++;
+  });
+  return order.map(function(s, i){ return { s:s, i:i }; })
+    .sort(function(a, b){ return (cnt[b.s] - cnt[a.s]) || (a.i - b.i); })
+    .map(function(x){ return x.s; });
+}
+var CAND_PLACE = ['ご自宅', '公社の事務所', '現地（対象地）', '電話'];
+var CAND_KATA = ['代表取締役', '代表取締役社長', '理事長', '代表理事', '代表社員'];
+var CAND_MOCHI = ['1/2', '1/3', '2/3', '1/4', '3/4'];
+function mapVals(o){ return Object.keys(o || {}).map(function(k){ return o[k]; }); }
+/** 交渉の場所：過去に入れた場所（多い順）→ よくある場所 */
+function candPlace(){ return pastVals(STATE.local.negos, 'place').concat(CAND_PLACE); }
+/** 交渉の相手方：選んでいる関係者 → この事業で過去に入れた相手方 → この事業の関係者 */
+function candAite(jigyou_co, kankei_co){
+  return [kankeiName(findKankei(kankei_co))].concat(pastVals(negosOf(jigyou_co), 'aite'), kankeiOf(jigyou_co).map(kankeiName));
+}
+/** 事業の特約の欄：ほかの事業で入れた値 → base */
+function candEx(key, base){ return pastVals(mapVals(STATE.local.projectExtra), key).concat(base || []); }
+/** 調査者：担当者の候補（公社担当マスター・設定の担当者・タスクの担当者）→ 過去に入れた調査者 */
+function candChousasha(){ return assigneeOptions().concat(pastVals(mapVals(STATE.local.tokiHosoku), 'chousasha')); }
+/** 支払先の欄：過去の支払先に入れた値 */
+function candPay(key){ return pastVals(STATE.local.keiyakuPay, key); }
+/** 台帳（登記・関係者）に入っている値：この事業のぶんを先に、そのあと全体 */
+function candXl(bag, key, jigyou_co){
+  var rows = STATE.xl[bag] || [];
+  return pastVals(rows.filter(function(r){ return r.jigyou_co === jigyou_co; }), key).concat(pastVals(rows, key));
+}
+
+/* 候補の一覧（#pickList）は画面に1つだけ。位置は入力欄に合わせて置く（入力画面の中で切れないよう body に置く） */
+var PICK = { inp:null, items:[], act:-1, setting:false };
+function pickCands(el){
+  var w = (el && el.closest) ? el.closest('.pickwrap') : null;
+  if (!w) return [];
+  try { var a = JSON.parse(w.getAttribute('data-cands') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function pickClose(){
+  var el = $('pickList');
+  if (el) el.hidden = true;
+  PICK.inp = null; PICK.items = []; PICK.act = -1;
+}
+/** 候補を出す。filter＝打っている途中（入っている文字を含む候補だけ）。押して開いたときは全部出す */
+function pickOpen(el, filter){
+  var all = pickCands(el);
+  var q = filter ? String(el.value || '').trim() : '';
+  var items = q ? all.filter(function(s){ return s.indexOf(q) >= 0 && s !== q; }) : all;
+  if (!items.length) { pickClose(); return false; }
+  var box = $('pickList');
+  if (!box) { box = document.createElement('div'); box.id = 'pickList'; box.className = 'picklist'; document.body.appendChild(box); }
+  PICK.inp = el; PICK.items = items; PICK.act = -1;
+  var cur = String(el.value || '');
+  box.innerHTML = items.map(function(s, i){
+    return '<button type="button" class="pickitem' + (s === cur ? ' cur' : '') + '" data-act="pick-set" data-id="' + i + '" tabindex="-1">' + esc(s) + '</button>';
+  }).join('');
+  box.hidden = false;
+  if (el.getBoundingClientRect && box.style) {
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || 600;
+    var below = vh - r.bottom - 8, above = r.top - 8;
+    box.style.left = r.left + 'px'; box.style.width = r.width + 'px';
+    if (below >= 140 || below >= above) {
+      box.style.top = (r.bottom + 2) + 'px'; box.style.bottom = 'auto'; box.style.maxHeight = Math.max(80, Math.min(280, below)) + 'px';
+    } else {
+      box.style.top = 'auto'; box.style.bottom = (vh - r.top + 2) + 'px'; box.style.maxHeight = Math.max(80, Math.min(280, above)) + 'px';
+    }
+  }
+  return true;
+}
+function pickFire(el, type){
+  var ev;
+  try { ev = new Event(type, { bubbles:true }); }
+  catch (e) { try { ev = document.createEvent('Event'); ev.initEvent(type, true, false); } catch (e2) { ev = { type:type }; } }
+  el.dispatchEvent(ev);
+}
+/** 候補の i 番目を入れる（手で打ったのと同じ知らせを出す＝金額の計算・「入力した」の印が動く） */
+function pickSet(i){
+  var el = PICK.inp, v = PICK.items[i];
+  pickClose();
+  if (!el || v === undefined) return false;
+  el.value = v;
+  PICK.setting = true;
+  try { pickFire(el, 'input'); pickFire(el, 'change'); } finally { PICK.setting = false; }
+  try { el.focus(); } catch (e) {}
+  return true;
+}
+/** ↑↓ で候補を動く */
+function pickMove(d){
+  var box = $('pickList');
+  if (!PICK.inp || !box || !PICK.items.length) return;
+  var n = PICK.items.length;
+  PICK.act = (PICK.act < 0) ? (d > 0 ? 0 : n - 1) : (PICK.act + d + n) % n;
+  var bs = box.querySelectorAll('.pickitem');
+  for (var i = 0; i < bs.length; i++) {
+    if (i === PICK.act) { bs[i].classList.add('act'); if (bs[i].scrollIntoView) bs[i].scrollIntoView({ block:'nearest' }); }
+    else bs[i].classList.remove('act');
+  }
+}
+function pickTarget(e){
+  var t = e && e.target;
+  return (t && t.getAttribute && t.getAttribute('data-pick')) ? t : null;
+}
+function pickKey(e){
+  var t = pickTarget(e);
+  if (!t || e.isComposing || e.keyCode === 229) return;      /* 日本語の変換中のキーは変換のもの */
+  var open = (PICK.inp === t);
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (open) pickMove(1); else pickOpen(t, false); return; }
+  if (e.key === 'ArrowUp') { if (open) { e.preventDefault(); pickMove(-1); } return; }
+  if (e.key === 'Enter') { if (open && PICK.act >= 0) { e.preventDefault(); e.stopPropagation(); pickSet(PICK.act); } return; }
+  if (e.key === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); pickClose(); } return; }   /* 候補だけ閉じる（入力画面は閉じない） */
+  if (e.key === 'Tab') pickClose();
+}
+function pickBind(){
+  /* 欄と候補の外を押したら閉じる。▾ と候補を押しても、入力欄からカーソルを外さない */
+  document.addEventListener('mousedown', function(e){
+    var t = e.target;
+    if (t && t.closest && (t.closest('#pickList') || t.closest('.pickbtn'))) { e.preventDefault(); return; }
+    if (t && t.closest && t.closest('.pickwrap')) return;
+    pickClose();
+  }, true);
+  document.addEventListener('keydown', pickKey, true);
+  document.addEventListener('input', function(e){ var t = pickTarget(e); if (t && !PICK.setting) pickOpen(t, true); }, true);
+  document.addEventListener('change', function(e){ if (pickTarget(e) && !PICK.setting) pickClose(); }, true);
+  document.addEventListener('focusout', function(e){ if (pickTarget(e) && PICK.inp === e.target) pickClose(); }, true);
+  document.addEventListener('scroll', function(e){ if (PICK.inp && !(e.target && e.target.id === 'pickList')) pickClose(); }, true);
+  window.addEventListener('resize', pickClose);
+}
+
 function dateInp(name, val){
   return '<input class="in" type="date" name="' + name + '" value="' + esc(val || '') + '">';
 }
@@ -9162,11 +9323,12 @@ function nextFlash(){
 
 /* ---- 初回ガイド（6ステップ・スポットライト） ---- */
 var GUIDE_STEPS = [
-  { sel:'[data-act="open-kaisyuchi"]', tab:'jigyou', title:'① ファイルを開く',
-    body:'先方の <b>事業.xlsx</b> と <b>買収地データ.xlsx</b> を開き、共有フォルダの <b>用地案件データ.xlsx</b> を「📂 案件データを開く」で開きます（契約はそこに保存されます）。' +
-         'まだ無いとき（組織で最初の1台）だけ「🆕 案件データを新規作成」。2台目からのPCは 🆕 を押しません。' },
+  /* alt＝sel のボタンが出ていないとき（フォルダを選べないブラウザ）に指す所 */
+  { sel:'[data-act="open-folder"]', alt:'[data-act="open-kaisyuchi"]', tab:'jigyou', title:'① ファイルを開く',
+    body:'「📁 フォルダごと開く」で共有フォルダを選ぶと、<b>事業.xlsx</b>・<b>買収地データ.xlsx</b>・<b>用地案件データ.xlsx</b> がまとめて開きます（契約は用地案件データに保存されます）。' +
+         '1つずつ開くときは「📂」のボタン。用地案件データがまだ無いとき（組織で最初の1台）だけ「🆕 案件データを新規作成」。2台目からのPCは 🆕 を押しません。' },
   { sel:'#projSelect', tab:'jigyou', title:'② 事業を選ぶ',
-    body:'扱う事業を選びます。以降のタブは、選んだ事業のぶんだけを表示します。' },
+    body:'扱う事業を選びます（下の一覧の行を押しても選べます）。以降のタブは、選んだ事業のぶんだけを表示します。' },
   { sel:'[data-tab="tochi"]', tab:'jigyou', title:'③ 登記・買収地を確認する',
     body:'筆ごとの地番・地積・関係者を確認し、「登記補足」に不動産番号などを入力します。<br>' +
          '足りないときは、先方のツールで登録して保存 → ここで「↻ 読み直す」。' },
@@ -9196,6 +9358,7 @@ function guideShow(){
   if (!st) { guideEnd(true); return; }
   if (st.tab) switchTab(st.tab);
   var target = document.querySelector(st.sel);
+  if (st.alt && target && target.getBoundingClientRect && !target.getBoundingClientRect().width) target = document.querySelector(st.alt);
   function mk(id, tag){
     var el = $(id);
     if (!el) { el = document.createElement(tag || 'div'); el.id = id; document.body.appendChild(el); }
@@ -10290,7 +10453,7 @@ var MODAL_SYNC = null;
 var MODAL_TOUCHED = false;
 var MODAL_DOWN_BACK = false;     /* 押し始めが外側（灰色）だったか。欄の文字を選んで外側で離しただけでは閉じない */
 /* 押しても入力が変わらないボタン（これだけでは「入力した」にしない） */
-var MODAL_VIEW_ACTS = ['hint', 'hosho-break', 'doc-open', 'doc-del', 'go-master', 'modal-close', 'modal-save'];   /* doc-del は押したときに保存まで済む */
+var MODAL_VIEW_ACTS = ['hint', 'pick-toggle', 'hosho-break', 'doc-open', 'doc-del', 'go-master', 'modal-close', 'modal-save'];   /* doc-del は押したときに保存まで済む */
 var MODAL_UP_BACK = false;       /* 離したのが外側だったか（外側で押し始めて中で離したときも閉じない） */
 
 function openModal(title, bodyHtml, onSave, saveLabel, opts){
@@ -10310,6 +10473,7 @@ function openModal(title, bodyHtml, onSave, saveLabel, opts){
   if (first) { try { first.focus(); } catch (e) {} }
 }
 function closeModal(){
+  pickClose();
   $('modal').hidden = true;
   $('modalBody').innerHTML = '';
   MODAL_SAVE = null;
@@ -10375,15 +10539,15 @@ function openProjForm(co){
       '</div>' +
       /* v0.5.0 P3：支出負担行為伺（決裁）の予算科目（土地・物件）と件名の書き方（空なら settings.js「伺書の件名」） */
       '<div class="grid w2">' +
-        fld('土地の予算科目（支出負担行為伺）', inp('yosanTochi', ex0.yosanTochi || '', '例 用地取得費／用地費'), false, '予算科目') +
-        fld('物件の予算科目（支出負担行為伺）', inp('yosanBukken', ex0.yosanBukken || '', '例 用地取得費／補償費')) +
+        fld('土地の予算科目（支出負担行為伺）', pickInp('yosanTochi', ex0.yosanTochi || '', '例 用地取得費／用地費', candEx('yosanTochi', ['用地取得費', '用地費'])), false, '予算科目') +
+        fld('物件の予算科目（支出負担行為伺）', pickInp('yosanBukken', ex0.yosanBukken || '', '例 用地取得費／補償費', candEx('yosanBukken', ['用地取得費', '補償費']))) +
         '<div class="fullrow">' + fld('伺書の件名の書き方（空なら既定）', inp('ukagaiKenmei', ex0.ukagaiKenmei || '', UKAGAI_KENMEI), false, '伺書の件名') + '</div>' +
       '</div>' +
       /* v0.5.0 P4：税務署との事前協議（税務の書類の出力前チェック・買取証明書の「事前協議」「特例の根拠」）。
          選択肢に無い値（Excel で直した・settings.js の選択肢を変えた）も消さないよう、今の値を選択肢に足す */
       '<fieldset class="fs"><legend>税務署との事前協議' + hintBtn('事前協議') + '</legend><div class="grid w2">' +
         fld('事前協議', selKV('zeiKyogi', [''].concat(withCur(ZEI_KYOGI_KEYS, ex0.zeiKyogi)), ['（未入力）'].concat(withCur(ZEI_KYOGI_KEYS, ex0.zeiKyogi)), ex0.zeiKyogi || '')) +
-        fld('税務署名', inp('zeiZeimusho', ex0.zeiZeimusho || '', '例 ○○税務署')) +
+        fld('税務署名', pickInp('zeiZeimusho', ex0.zeiZeimusho || '', '例 ○○税務署', candEx('zeiZeimusho'))) +
         fld('協議書の提出日', dateInp('zeiTeishutsuDate', ex0.zeiTeishutsuDate)) +
         fld('確認日（税務署の確認）', dateInp('zeiKakuninDate', ex0.zeiKakuninDate)) +
         fld('税務署の整理番号', inp('zeiSeiriNo', ex0.zeiSeiriNo || '', '')) +
@@ -10391,7 +10555,7 @@ function openProjForm(co){
           selKV('zeiKonkyo', [''].concat(withCur(ZEI_TOKUREI, ex0.zeiKonkyo)), ['（未入力）'].concat(withCur(ZEI_TOKUREI, ex0.zeiKonkyo)), ex0.zeiKonkyo || ''), false, '税の特例の根拠') +
         '<div class="fullrow">' + fld('事前協議の摘要', inp('zeiTekiyo', ex0.zeiTekiyo || '', '')) + '</div>' +
         /* v0.5.0 P9：収用証明書の根拠法令・証明規定（空なら settings.js「証明規定」）と、事前協議の時の申出の予定（年月。「申出証明書（写し）の提出について」） */
-        fld('根拠法令（収用証明書）', inp('zeiHourei', ex0.zeiHourei || '', '例 土地収用法第３条第１号')) +
+        fld('根拠法令（収用証明書）', pickInp('zeiHourei', ex0.zeiHourei || '', '例 土地収用法第３条第１号', candEx('zeiHourei'))) +
         fld('証明規定（収用証明書・空なら既定）', inp('zeiKitei', ex0.zeiKitei || '', ZEI_KITEI)) +
         fld('申出の予定（から・年月）', inp('zeiYoteiFrom', ex0.zeiYoteiFrom || '', '例 2026-04')) +
         fld('申出の予定（まで・年月）', inp('zeiYoteiTo', ex0.zeiYoteiTo || '', '例 2026-09')) +
@@ -10488,7 +10652,7 @@ function openTokiHosokuForm(toki_co){
       fld('承諾書作成日（空なら空欄で印刷）', dateInp('shodakuDate', d.shodakuDate)) +
       fld('整理番号（一覧表の並び・空なら連番）', inp('seiriNo', d.seiriNo, ''), false, '整理番号') +
       fld('調査年月日（空なら証明書取得日）', dateInp('chousaDate', d.chousaDate)) +
-      fld('調査者（空なら設定の担当者）', inp('chousasha', d.chousasha, '')) +
+      fld('調査者（空なら設定の担当者）', pickInp('chousasha', d.chousasha, '', candChousasha())) +
       '<div class="fullrow"><label class="chkline"><input type="checkbox" name="shikibetsuTsuchi"' +
         (d.shikibetsuTsuchi ? ' checked' : '') + '> 登記識別情報の通知を希望する' + hintBtn('登記識別情報通知希望') + '</label></div>' +
       '<div class="fullrow">' + fld('登記備考', ta('tokiBikou', d.tokiBikou, 2)) + '</div>' +
@@ -10610,10 +10774,6 @@ function uniqStr(list){
   (list || []).forEach(function(x){ var s = String(x == null ? '' : x).trim(); if (s && o.indexOf(s) < 0) o.push(s); });
   return o;
 }
-/** 選択肢つきの自由入力（input の list＝datalist）。値は esc */
-function ownDatalist(dlId, vals){
-  return '<datalist id="' + dlId + '">' + uniqStr(vals).map(function(v){ return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>';
-}
 /** 地目の選択肢（買収地データの地目マスターがあればそれ、無ければ settings.js「地目の一覧」＝不動産登記規則の地目） */
 function ownJimokuList(){
   var m = xlRows('jimoku').map(function(x){ return x.name; });
@@ -10647,13 +10807,13 @@ function openOwnJigyouForm(id){
       fld('事業co（空なら候補を使います）', isNew ? inp('co', '', '{年度略記}{区分} {略称}') : '<input class="in" type="text" value="' + esc(v.co) + '" readonly>', true) +
       fld('事業名（契約事業名・40字まで）', inp('keiyaku', v.keiyaku, '例 一般国道○○号改築事業'), true) +
       fld('事業年度（西暦）', inp('nendo', v.nendo, '例 2026', 'inputmode="numeric"')) +
-      fld('事業区分', inp('kubun', v.kubun, '例 国債', 'list="ownDlKubun"') + ownDatalist('ownDlKubun', kubuns)) +
+      fld('事業区分', pickInp('kubun', v.kubun, '例 国債', kubuns)) +
       fld('略称', inp('ryakusho', v.ryakusho, '例 ○○地区')) +
       fld('表示順', inp('junjo', v.junjo, '', 'inputmode="numeric"')) +
-      fld('施行者', inp('iraisha', v.iraisha, '', 'list="ownDlIraisha"') + ownDatalist('ownDlIraisha', names('iraisha'))) +
-      fld('担当事務所', inp('jimusho', v.jimusho, '', 'list="ownDlJimusho"') + ownDatalist('ownDlJimusho', names('jimusho'))) +
-      fld('公社担当', inp('tanto', v.tanto, '', 'list="ownDlTanto"') + ownDatalist('ownDlTanto', names('tanto'))) +
-      fld('公社支所（公社担当部署）', inp('busho', v.busho, '', 'list="ownDlShisho"') + ownDatalist('ownDlShisho', names('shisho'))) +
+      fld('施行者', pickInp('iraisha', v.iraisha, '', names('iraisha'))) +
+      fld('担当事務所', pickInp('jimusho', v.jimusho, '', names('jimusho'))) +
+      fld('公社担当', pickInp('tanto', v.tanto, '', names('tanto'))) +
+      fld('公社支所（公社担当部署）', pickInp('busho', v.busho, '', names('shisho'))) +
       fld('箇所起点', inp('kiten', v.kiten, '')) +
       fld('箇所終点', inp('shuten', v.shuten, '')) +
       '<div class="fullrow">' + fld('備考（摘要）', inp('tekiyo', v.tekiyo, '')) + '</div>' +
@@ -10718,16 +10878,16 @@ function openOwnTokiForm(id){
       '<b>登記co は登録した後は直せません</b>（直したいときは、削除してから登録し直してください）。所有者は「＋ 関係者を登録」で先に入れておきます。</p>' +
     '<fieldset class="fs"><legend>登記（登記データ）</legend><div class="grid">' +
       fld('登記co（空なら候補を使います）', isNew ? inp('co', '', '市町村区＋大字＋小字＋地番') : '<input class="in" type="text" value="' + esc(tv.co) + '" readonly>', true) +
-      fld('都道府県', inp('todofuken', tv.todofuken, '')) +
-      fld('市町村区', inp('shichoson', tv.shichoson, '例 ○○市'), true) +
-      fld('大字', inp('daiji', tv.daiji, '')) +
-      fld('小字', inp('koji', tv.koji, '')) +
+      fld('都道府県', pickInp('todofuken', tv.todofuken, '', [OWN_PREF_DEFAULT].concat(candXl('toki', 'todofuken', tv.jigyou_co || p.co)))) +
+      fld('市町村区', pickInp('shichoson', tv.shichoson, '例 ○○市', candXl('toki', 'shichoson', tv.jigyou_co || p.co)), true) +
+      fld('大字', pickInp('daiji', tv.daiji, '', candXl('toki', 'daiji', tv.jigyou_co || p.co))) +
+      fld('小字', pickInp('koji', tv.koji, '', candXl('toki', 'koji', tv.jigyou_co || p.co))) +
       fld('前符号', inp('mae_fugo', tv.mae_fugo, '')) +
       fld('親番', inp('oyaban', tv.oyaban, '例 12', 'inputmode="numeric"'), true) +
       fld('枝番', inp('edaban', tv.edaban, '例 3', 'inputmode="numeric"')) +
       fld('後符号', inp('ato_fugo', tv.ato_fugo, '')) +
       fld('不動産番号（13桁）', inp('fudosan_no', tv.fudosan_no, '1234567890123', 'inputmode="numeric"'), false, '不動産番号') +
-      fld('公簿地目', inp('jimoku', tv.jimoku, '例 宅地', 'list="ownDlJimoku"') + ownDatalist('ownDlJimoku', jim)) +
+      fld('公簿地目', pickInp('jimoku', tv.jimoku, '例 宅地', jim)) +
       fld('公簿地積（㎡）', inp('chiseki', tv.chiseki, '', 'inputmode="decimal"')) +
       fld('所有者（関係者）', '<select class="in" name="kankei_co"><option value="">（未選択）</option>' + ks.map(function(x){
         return '<option value="' + esc(x.co) + '"' + (x.co === tv.kankei_co ? ' selected' : '') + '>' + esc(kankeiName(x) || x.co) + '</option>';
@@ -10738,7 +10898,7 @@ function openOwnTokiForm(id){
     '</div></fieldset>' +
     '<fieldset class="fs"><legend>買収（買収地データ）</legend><div class="grid">' +
       '<div class="fullrow"><label class="chkline"><input type="checkbox" name="kaiOn"' + ((isNew || kai) ? ' checked' : '') + '> 買収する筆（買収地の行を作る）</label></div>' +
-      fld('現況地目', inp('genjo_jimoku', kv.genjo_jimoku, '例 宅地', 'list="ownDlJimoku"')) +
+      fld('現況地目', pickInp('genjo_jimoku', kv.genjo_jimoku, '例 宅地', jim)) +
       fld('買収面積（㎡・小数2位まで）', inp('menseki', kv.menseki, '', 'inputmode="decimal"')) +
       fld('土地単価（円／㎡）', inp('tanka', kv.tanka, '', 'inputmode="decimal"')) +
       fld('全筆／分筆', sel('zenpit', withCur(['全筆','分筆'], kv.zenpit), kv.zenpit || '全筆')) +
@@ -10873,13 +11033,13 @@ function openOwnKankeiForm(id){
       fld('名（個人）', inp('mei', v.mei, '')) +
       '<div class="fullrow"><label class="chkline"><input type="checkbox" name="naku"' + (isNaku(v) ? ' checked' : '') + '> 亡（死亡している）</label></div>' +
       fld('名称（法人）', inp('meisho', v.meisho, '')) +
-      fld('代表者肩書', inp('daihyo_kata', v.daihyo_kata, '例 代表取締役')) +
+      fld('代表者肩書', pickInp('daihyo_kata', v.daihyo_kata, '例 代表取締役', pastVals(STATE.xl.kankei, 'daihyo_kata').concat(CAND_KATA))) +
       fld('代表者氏', inp('daihyo_shi', v.daihyo_shi, '')) +
       fld('代表者名', inp('daihyo_mei', v.daihyo_mei, '')) +
       fld('郵便番号', inp('yubin', v.yubin, '000-0000', 'inputmode="numeric"')) +
-      fld('都道府県', inp('todofuken', v.todofuken, '')) +
-      fld('市町村区', inp('shichoson', v.shichoson, '')) +
-      fld('町名', inp('chomei', v.chomei, '')) +
+      fld('都道府県', pickInp('todofuken', v.todofuken, '', [OWN_PREF_DEFAULT].concat(candXl('kankei', 'todofuken', v.jigyou_co || p.co)))) +
+      fld('市町村区', pickInp('shichoson', v.shichoson, '', candXl('kankei', 'shichoson', v.jigyou_co || p.co).concat(candXl('toki', 'shichoson', v.jigyou_co || p.co)))) +
+      fld('町名', pickInp('chomei', v.chomei, '', candXl('kankei', 'chomei', v.jigyou_co || p.co))) +
       fld('番地', inp('banchi', v.banchi, '')) +
       fld('マンション名等', inp('mansion', v.mansion, '')) +
       fld('電話１', inp('tel1', v.tel1, '', 'inputmode="tel"')) +
@@ -11031,7 +11191,7 @@ function openOwnZanzaiForm(id, toki_co){
     '<div class="calcbox">筆 <b>' + esc(chibanOf(t)) + '</b>　' + esc(tokiShozai(t)) + '（登記co ' + esc(t.co) + '）</div>' +
     '<div class="grid w2">' +
       fld('残地co（空なら候補を使います）', isNew ? inp('co', '', ownZanzaiCoCand(tc)) : '<input class="in" type="text" value="' + esc(zv.co) + '" readonly>', true) +
-      fld('現況地目', inp('genjo_jimoku', zv.genjo_jimoku, '例 宅地', 'list="ownDlJimoku"') + ownDatalist('ownDlJimoku', ownJimokuList())) +
+      fld('現況地目', pickInp('genjo_jimoku', zv.genjo_jimoku, '例 宅地', ownJimokuList())) +
       fld('残地面積（㎡・小数2位まで）', inp('menseki', zv.menseki, '', 'inputmode="decimal"'), true) +
       '<div class="fullrow">' + fld('摘要', inp('tekiyo', zv.tekiyo, '')) + '</div>' +
     '</div><div class="calcbox ownOut">－</div>';
@@ -11428,7 +11588,7 @@ function openKeiyakuForm(co){
         SHAW.map(function(x, i){
           var ka = shaKankei(x, kc);
           return '<tr><td class="num">' + esc(x.koNo) + '</td><td>' + esc(kankeiName(findKankei(ka)) || ka) + '</td>' +
-            '<td>' + inp('sha' + i + '_mochi', x.mochibun, '1/2', 'style="min-height:34px;font-size:13px"') + '</td>' +
+            '<td>' + pickInp('sha' + i + '_mochi', x.mochibun, '1/2', CAND_MOCHI, 'style="min-height:34px;font-size:13px"') + '</td>' +
             '<td>' + inp('sha' + i + '_daikin', x.daikinFix, '自動', 'inputmode="decimal" style="min-height:34px;font-size:13px"') + '</td>' +
             '<td>' + inp('sha' + i + '_hosho', x.hoshoFix, '自動', 'inputmode="decimal" style="min-height:34px;font-size:13px"') + '</td>' +
             '<td>' + (x.koNo === 1 ? '' : '<button type="button" class="btn sm danger" data-act="sha-del" data-id="' + i + '">外す</button>') + '</td></tr>';
@@ -11440,7 +11600,7 @@ function openKeiyakuForm(co){
           fld('足す共有者（同じ事業の関係者）', '<select class="in" name="shaAddKankei">' + cands.map(function(x){
             return '<option value="' + esc(x.co) + '">' + esc(kankeiName(x) || x.co) + '</option>';
           }).join('') + '</select>') +
-          fld('その方の持分', inp('shaAddMochi', '', '1/2')) +
+          fld('その方の持分', pickInp('shaAddMochi', '', '1/2', CAND_MOCHI)) +
         '</div><div class="btnrow"><button type="button" class="btn sm" data-act="sha-add">＋ 共有者を足す</button></div>'
       : '<p class="note">足せる関係者がいません。</p>';
     return html + '<div class="calcbox shaOut">－</div>';
@@ -11593,6 +11753,12 @@ function openKeiyakuForm(co){
       '</fieldset>';
   }
 
+  /** 受領者名・受領者住所の候補：この事業の関係者（名前／住所）→ 過去の支払先に入れた値 */
+  function payCands(key){
+    var cp = curProject();
+    var ks0 = cp ? kankeiOf(cp.co) : [];
+    return ks0.map(key === 'name' ? kankeiName : kankeiAddr).concat(candPay(key));
+  }
   /** 支払先1行分のフォーム */
   function payRowHtml(r, i){
     return '<div class="payrow" data-i="' + i + '">' +
@@ -11605,11 +11771,11 @@ function openKeiyakuForm(co){
             var ka = shaKankei(x, fv('kankei_co') || k.kankei_co);
             return x.koNo + '　' + (kankeiName(findKankei(ka)) || ka);
           })), String(r.koNo || ''))) : '') +
-        '<div class="fullrow">' + fld('受領者名', inp('pay' + i + '_name', r.name, '例：○○銀行／○○ 太郎'), false, '受領者名') + '</div>' +
-        '<div class="fullrow">' + fld('受領者住所（委任状の代理人欄に印刷）', inp('pay' + i + '_addr', r.addr, '例：○○県○○市○○町1-1'), false, '受領者住所') + '</div>' +
+        '<div class="fullrow">' + fld('受領者名', pickInp('pay' + i + '_name', r.name, '例：○○銀行／○○ 太郎', payCands('name')), false, '受領者名') + '</div>' +
+        '<div class="fullrow">' + fld('受領者住所（委任状の代理人欄に印刷）', pickInp('pay' + i + '_addr', r.addr, '例：○○県○○市○○町1-1', payCands('addr')), false, '受領者住所') + '</div>' +
         fld('金額（円）', inp('pay' + i + '_kingaku', r.kingaku, '0', 'inputmode="decimal"')) +
-        fld('金融機関', inp('pay' + i + '_bank', r.bank, '例：○○銀行')) +
-        fld('支店', inp('pay' + i + '_branch', r.branch, '例：○○支店')) +
+        fld('金融機関', pickInp('pay' + i + '_bank', r.bank, '例：○○銀行', candPay('bank'))) +
+        fld('支店', pickInp('pay' + i + '_branch', r.branch, '例：○○支店', candPay('branch'))) +
         fld('預金種目', selKV('pay' + i + '_yokin', YOKIN_KEYS, YOKIN_KIND, r.yokin)) +
         fld('口座番号（半角7桁以内）', inp('pay' + i + '_kouza', r.kouza, '1234567', 'inputmode="numeric" maxlength="7"'), false, '口座番号') +
         fld('口座名義（カナ）', inp('pay' + i + '_meigi', r.meigi, 'ﾔﾏﾀﾞ ﾀﾛｳ')) +
@@ -12141,8 +12307,8 @@ function openNegoForm(n, opt){
       '</select></label></div>' +
       '<div class="fullrow"><label class="fld"><span>関連する筆（任意）</span><select class="in" name="toki_co">' + tokiOpts + '</select></label></div>' +
       fld('交渉日', dateInp('date', d.date), true) +
-      fld('相手方', inp('aite', d.aite, kankeiName(findKankei(d.kankei_co)))) +
-      '<div class="fullrow">' + fld('場所', inp('place', d.place, '例）対象地内のご自宅')) + '</div>' +
+      fld('相手方', pickInp('aite', d.aite, kankeiName(findKankei(d.kankei_co)), candAite(p.co, d.kankei_co))) +
+      '<div class="fullrow">' + fld('場所', pickInp('place', d.place, '例）対象地内のご自宅', candPlace())) + '</div>' +
       '<div class="fullrow"><div class="btnrow" style="margin-bottom:4px">' +
         '<span style="font-size:12px;color:#5d6875">見出しを入れる：</span>' +
         '<button type="button" class="btn sm" data-act="memo-head" data-id="相手の反応">＋相手の反応</button>' +
@@ -12215,7 +12381,7 @@ function openTaskForm(t){
       '<div class="fullrow">' + fld('内容', inp('title', t.title, ''), true) + '</div>' +
       '<div class="fullrow"><label class="fld"><span>筆</span><select class="in" name="toki_co">' + tokiOpts + '</select></label></div>' +
       fld('期限', dateInp('due', t.due), false, '期限') +
-      fld('担当者', inp('assignee', t.assignee, '例）用地課 ○○'), false, '担当者') +
+      fld('担当者', pickInp('assignee', t.assignee, '例）用地課 ○○', assigneeOptions()), false, '担当者') +
       fld('状態', sel('status', TASK_ST, t.status)) +
       fld('完了日（状態が完了のとき）', dateInp('doneDate', t.doneDate)) +
       '<div class="fullrow">' + fld('メモ', ta('memo', t.memo, 3)) + '</div>' +
@@ -17642,11 +17808,23 @@ function bindEvents(){
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) watchExternal(); });
 
   /* 委譲クリック */
+  pickBind();
   document.addEventListener('click', function(e){
+    /* 候補から選べる入力欄：欄を押したら候補を出す（打たなくてよい） */
+    var pk = pickTarget(e);
+    if (pk) { if (PICK.inp !== pk) pickOpen(pk, false); return; }
     var t = (e.target && e.target.closest) ? e.target.closest('[data-act]') : null;
     if (!t) return;
     var act = t.getAttribute('data-act');
     var id  = t.getAttribute('data-id');
+    if (act === 'pick-toggle') {
+      e.preventDefault();
+      var pi = t.parentNode ? t.parentNode.querySelector('input') : null;
+      if (!pi) return;
+      if (PICK.inp === pi) pickClose(); else { pickOpen(pi, false); try { pi.focus(); } catch (eF) {} }
+      return;
+    }
+    if (act === 'pick-set') { pickSet(Number(id)); return; }
 
     /* 入力ガイド（v0.3） */
     if (act === 'hint') {
