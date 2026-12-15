@@ -432,6 +432,7 @@ fieldset.fs legend{font-size:12px;color:var(--accent);padding:0 5px}
   </header>
 
   <div class="filebar">
+    <button type="button" class="btn sm" data-act="open-folder" title="3つのファイル（事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx）が入っているフォルダを選ぶと、まとめて開きます。保存の許可も一度に済みます">📁 フォルダごと開く</button>
     <span class="fgroup"><button type="button" class="btn sm" data-act="open-jigyou">📂 事業マスタを開く</button>
     <span class="fname" id="fnJigyou">未読込</span><span class="sig" id="sigJigyou"></span><span class="fstate" id="stJigyou"></span></span>
     <span class="fgroup"><button type="button" class="btn sm" data-act="open-kaisyuchi">📂 買収地データを開く</button>
@@ -4129,6 +4130,194 @@ function pickWithInput(which){
     fi.value = '';
   };
   fi.click();
+}
+
+/* ---- フォルダを1回選んで、3つのファイルをまとめて開く（2026-12-15） ----
+   「📂」を3回押して、そのあと「🔓」を押す、を1回にする。フォルダを選ぶときに読み書きの許可を一緒にもらうので、🔓 も要らない。
+   ・ファイルは名前で探す（事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx）。名前が違うときは、今までどおり「📂」で1つずつ開く。
+   ・事業.xlsx か 買収地データ.xlsx が無いフォルダは、選び間違いとみて何も開かない（何も変えない）。
+   ・用地案件データ.xlsx だけ無いとき（組織で最初の1台）は、台帳の2つだけ開く。新しく作るのは「🆕」（ここでは作らない）。
+   ・読む順は 案件データ → 事業 → 買収地データ。先に台帳を読むと「他のPCの契約coがあります」の警告が一度出てしまう。
+   ・照合は、起動時の自動読込と同じく、3つ読み終わってから1回だけ（CHECK_CO_HOLD）。
+   ・案件データがフォルダにあるのに開けなかったとき（件数の確認で［キャンセル］・読めない）は、台帳も読まない。
+     いま案件データを使っているのに、選んだフォルダに案件データが無いときも、台帳を読まない（別々のフォルダのファイルを混ぜない）。
+     ★読むと、古い案件データの控えと新しい買収地データで契約coを照合・書き戻す（↻ 読み直す の門番と同じ理由）。
+   ・フォルダを選んだら、中を調べる前に「読み込み中」の印を立てる（調べている間に 💾・↻ を走らせない）。
+   ★showDirectoryPicker は Chrome／Edge 86 から（公社の Edge 138 で使える）。無いブラウザではボタンを出さない */
+var FOLDER_FILES = { jigyou:'事業.xlsx', kaisyuchi:'買収地データ.xlsx' };   /* 案件データは ANKEN_FILE */
+var FOLDER_BUSY = false;   /* フォルダを選んでいる最中・読んでいる最中（二度押しで重ねない） */
+function hasDirPicker(){ try { return typeof window.showDirectoryPicker === 'function'; } catch (e) { return false; } }
+function folderFileName(key){ return (key === 'anken') ? ANKEN_FILE : FOLDER_FILES[key]; }
+
+/** フォルダの中から、3つのファイルのハンドルを名前で引く（無いものは null）。作らない */
+function folderHandles(dir){
+  var out = {};
+  var jobs = ['anken','jigyou','kaisyuchi'].map(function(key){
+    var nm = folderFileName(key);
+    return withTimeout(dir.getFileHandle(nm), FILE_WAIT_MS, nm).then(function(h){ out[key] = h; }, function(e){
+      if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) { out[key] = null; return; }
+      throw e;                           /* 時間切れ・許可なし は、無いことにしない（上で理由を言う） */
+    });
+  });
+  return Promise.all(jobs).then(function(){ return out; });
+}
+
+function openFolder(){
+  if (!hasXLSX()) { toast('lib/xlsx.full.min.js が読み込めていません'); return Promise.resolve(false); }
+  if (!hasDirPicker()) { toast('このブラウザでは、フォルダごと開けません。「📂」のボタンで1つずつ開いてください'); return Promise.resolve(false); }
+  if (savingNow()) { toast('保存中です。終わってからもう一度押してください'); return Promise.resolve(false); }
+  if (loadingNow() || FOLDER_BUSY) { toast(LOADING_MSG); return Promise.resolve(false); }
+  /* 未保存の変更があるまま開き直すと、書き戻しが消える（📂 買収地データを開く と同じ確認） */
+  if (DIRTY.kaisyuchi &&
+      !window.confirm('買収地データに未保存の変更（契約coの書き戻し）があります。\n開き直した後の 💾 で、契約から書き戻し直します。\n開き直しますか？')) return Promise.resolve(false);
+  /* 案件データに未保存があるとき（📂 案件データを開く と同じ確認） */
+  if (DIRTY.anken && !window.confirm('案件データに、まだ保存していない変更があります。\n' +
+      '開き直しても、この端末の記録は消しません（記録ごとに更新日時の新しい方を残します）。\n' +
+      'ただし、まだ保存していない交渉記録・タスクの削除は元に戻ります。開きますか？')) return Promise.resolve(false);
+  FOLDER_BUSY = true;
+  var KEYS = ['anken','jigyou','kaisyuchi'];
+  var hs = null, gens = {}, dirName = '', started = false;
+  var st = {};               /* 1つずつの結果：'ok'＝読めた・'fail'＝読めなかった・'stale'＝待っている間に 📂 などで開き直された・'none'＝フォルダに無い */
+  var selfFork = false;      /* 分かれた自分のファイルをもう一度開いた（印は解かない） */
+  /* いま案件データを使っている（開いている・開けていないが前回のファイルがある）。
+     ★このときは、案件データを開けなかったら台帳も読まない（別々のフォルダのファイルを黙って混ぜない） */
+  var ankenInUse = !!(HANDLE_ANKEN || STATE.files.ankenName || ankenUnread());
+  function put(key, h){
+    if (key === 'jigyou') HANDLE_JIGYOU = h; else if (key === 'kaisyuchi') HANDLE_KAISYU = h; else HANDLE_ANKEN = h;
+    handlePut(key, h)['catch'](function(){});
+    markWriteNeed(key, h);
+  }
+  /** 1つ読む。読めなかった理由は、その場で画面に残す */
+  function step(key){
+    var h = hs[key];
+    if (!h) { st[key] = 'none'; return Promise.resolve(); }
+    st[key] = 'fail';
+    return readHandleSnapshot(h).then(function(f){
+      if (LOAD_GEN[key] !== gens[key]) { st[key] = 'stale'; return; }   /* 待っている間に別の方法で開き直された */
+      if (key !== 'anken') {
+        return readXlFile(f, key).then(function(r){ if (r && r.ok) { put(key, h); markLoaded(key); st[key] = 'ok'; } });
+      }
+      /* 案件データ：📂 案件データを開く と同じ扱い（この端末だけの記録があれば件数を見せて聞く・分かれた印の扱いも同じ） */
+      return readAnkenFile(f, { noAsk:true, askStop:true }).then(function(r){
+        if (!(r && r.ok)) return;
+        var prevH = ANKEN_FORKED ? lastAnkenHandle() : null;
+        return sameEntry(h, prevH).then(function(self){
+          put('anken', h);
+          if (!self) setForked(false); else selfFork = true;
+          markLoaded('anken');
+          st.anken = 'ok';
+        });
+      });
+    })['catch'](function(e){
+      var nm = (h && h.name) || folderFileName(key);
+      if (isFileTimeout(e)) {
+        toast(nm + ' に接続できませんでした。社内サーバーの電源・ネットワークをご確認ください');
+        noteAdd(key, hhmm() + ' ' + esc(nm) + ' に接続できませんでした（待っても応答がありません）。' +
+          '社内サーバーの電源・ネットワークをご確認ください。つながったら、もう一度「📁 フォルダごと開く」を押してください。');
+      } else {
+        toast(nm + ' を開けませんでした');
+        noteAdd(key, hhmm() + ' ' + esc(nm) + ' を開けませんでした（' + esc((e && e.name) || 'エラー') + '）。「' + OPEN_LABEL[key] + '」で開いてください。');
+      }
+      renderDataWarn();
+    });
+  }
+  function finish(){
+    if (started) {
+      CHECK_CO_HOLD = false;
+      KEYS.forEach(function(key){ if (gens[key] !== undefined) loadEnd(key, gens[key]); });
+    }
+    FOLDER_BUSY = false;
+    renderFileBar(); renderNext();
+  }
+  /** 台帳を読まずにやめる（何も変えていないことを言う） */
+  function stopHere(msg){
+    finish();
+    toast(msg);
+    noteRemove('anken', '台帳（事業.xlsx・買収地データ.xlsx）は開いていません');
+    noteAdd('anken', hhmm() + ' ' + esc(msg));
+    renderDataWarn();
+    return false;
+  }
+  return window.showDirectoryPicker({ mode:'readwrite' }).then(function(dir){
+    dirName = (dir && dir.name) || '';
+    /* ★選んでいる間に 💾・↻ が始まっていたら読まない（保存が組み立てている中身を差し替える・照合の止めを2者で取り合う） */
+    if (savingNow()) { toast('保存中です。終わってからもう一度押してください'); return null; }
+    if (loadingNow()) { toast(LOADING_MSG); return null; }
+    /* ★ここから読み終わるまで 💾・↻ 読み直す・🆕 を止める。フォルダの中を調べている間（遅い共有フォルダでは数秒）も含める
+       （📂 と同じく、確かめてから印を立てるまでを同じ流れの中で行う＝すき間を作らない） */
+    started = true;
+    CHECK_CO_HOLD = true;                /* 3つ読み終わるまで照合しない（最後に1回） */
+    KEYS.forEach(function(key){ gens[key] = bumpLoad(key); loadStart(key, gens[key]); });
+    return folderHandles(dir);
+  }).then(function(found){
+    if (!found) { finish(); return false; }
+    hs = found;
+    noteRemove('jigyou', 'が見つかりませんでした（何も変えていません）');
+    noteRemove('anken', '台帳（事業.xlsx・買収地データ.xlsx）は開いていません');
+    var miss = ['jigyou','kaisyuchi'].filter(function(key){ return !hs[key]; }).map(folderFileName);
+    if (miss.length) {
+      /* 選び間違い（1つ上のフォルダ・別の事業のフォルダ）＝何も開かない。何が無かったかを言う */
+      toast('このフォルダには ' + miss.join('・') + ' がありません。何も変えていません');
+      noteAdd('jigyou', hhmm() + ' 選んだフォルダ「' + esc(dirName) + '」に ' + esc(miss.join('・')) + ' が見つかりませんでした（何も変えていません）。' +
+        '3つのファイルが入っているフォルダを選び直すか、名前が違うときは「📂」のボタンで1つずつ開いてください。');
+      renderDataWarn();
+      finish();
+      return false;
+    }
+    /* ★いま使っている案件データがあるのに、このフォルダに案件データが無い＝別のフォルダの台帳を混ぜない */
+    if (!hs.anken && ankenInUse) {
+      return stopHere('選んだフォルダ「' + dirName + '」に ' + ANKEN_FILE + ' がありません。いまの案件データと別のフォルダの台帳が混ざらないよう、台帳（事業.xlsx・買収地データ.xlsx）は開いていません。' +
+        '台帳だけを替えるときは、「📂」のボタンで1つずつ開いてください。');
+    }
+    return step('anken').then(function(){
+      /* ★案件データがあるのに開けなかった（件数の確認で［キャンセル］・読めない・📂 に取って代わられた）＝台帳も読まない。
+         読むと、古い案件データの控えと新しい買収地データで契約coを照合・書き戻すことになる（読み直しと同じ門番） */
+      if (hs.anken && st.anken !== 'ok') {
+        if (st.anken === 'stale') { finish(); return false; }   /* 後から押した 📂 に任せる */
+        return stopHere(ANKEN_FILE + ' を開かなかったので、台帳（事業.xlsx・買収地データ.xlsx）は開いていません。');
+      }
+      return step('jigyou').then(function(){ return step('kaisyuchi'); }).then(function(){
+        finish();
+        var opened = KEYS.filter(function(key){ return st[key] === 'ok'; });
+        try {
+          if (ORIGINAL_WB) {
+            /* 読み終わってから1回だけ。★買収地データをこの回に読めたときだけ「ディスクで見た」と数える
+               （読めなかった・📂 に取って代わられた回に数えると、先方ツールを誤って疑う履歴が残る） */
+            checkKeiyakuCo({ count:st.kaisyuchi === 'ok' });
+            var sy = syncKeiyakuCo();
+            if (sy.changed) markKaisyuDirty();
+            renderAll();
+          }
+        } catch (eC) {
+          toast('ファイルは開きましたが、契約coの照合ができませんでした。「↻ 読み直す」を押してください');
+          return opened.length > 0;
+        }
+        /* 旧シート（v0.3）の取り込みは、案件データより先に買収地データを開いたときだけ動く＝📁 では動かない */
+        if ((LOAD_NOTES.kaisyuchi || []).some(function(m){ return String(m).indexOf('案件データより先に 📂 買収地データを開く') >= 0; })) {
+          noteAdd('kaisyuchi', '（旧シートを取り込むときは、「📁 フォルダごと開く」ではなく、「📂 買収地データを開く」→「📂 案件データを開く」の順に1つずつ開いてください）');
+          renderDataWarn();
+        }
+        if (selfFork) toast('いま開いたのは、新しく作った案件データです。前回の共有の案件データを開くまで、買収地データへの反映は 💾 のときに確かめます');
+        else if (opened.length === 3) toast('3つのファイルを開きました');
+        else if (!hs.anken && st.kaisyuchi === 'ok') {
+          /* ほかの PC の契約がある（門番が閉じた）ときは、🆕 を勧めない（別のファイルに分かれる） */
+          toast('このフォルダに ' + ANKEN_FILE + ' はありませんでした。' + (ankenUnread()
+            ? '画面上の ⚠ のとおり、「📂 案件データを開く」で共有の案件データを開いてください'
+            : 'ほかの場所にあれば「📂 案件データを開く」、組織で最初の1台なら「🆕 案件データを新規作成」を押してください'));
+        }
+        return opened.length > 0;
+      });
+    });
+  })['catch'](function(e){
+    finish();
+    if (e && e.name === 'AbortError') return false;       /* フォルダを選ぶ画面を閉じただけ */
+    if (isFileTimeout(e)) {
+      toast('フォルダに接続できませんでした。社内サーバーの電源・ネットワークをご確認ください');
+    } else {
+      toast('フォルダごとは開けませんでした。「📂」のボタンで1つずつ開いてください');
+    }
+    return false;
+  });
 }
 
 function readXlFile(file, which){
@@ -8825,6 +9014,12 @@ function nextAction(){
              label:'📂 案件データを開く', act:'open-anken', id:'' };
   }
   /* ① ファイルが読めていない（v0.5.0 P7：当方で入力した事業・筆も数える＝案件データだけでも先へ進める） */
+  if (!STATE.xl.jigyou.length && !xlRows('toki').length && hasDirPicker()) {
+    /* 2026-12-15：何も開いていないときは、フォルダを1回選ぶだけにする（📂 を3回＋🔓 の代わり） */
+    return { msg:'3つのファイルが入っているフォルダを選びます。',
+             detail:'事業.xlsx・買収地データ.xlsx・用地案件データ.xlsx をまとめて開きます。保存の許可も一度に済みます（1つずつ開くときは、上の「📂」のボタン）。',
+             label:'📁 フォルダごと開く', act:'open-folder' };
+  }
   if (!STATE.xl.jigyou.length) {
     return { msg:'先方の 事業.xlsx を開きます。', detail:'事業名マスター・担当事務所マスターが要ります（先方のファイルが無い事業は、下の「＋ 事業を登録」で入力できます）。',
              label:'📂 事業マスタを開く', act:'open-jigyou' };
@@ -9096,8 +9291,11 @@ function renderFileBar(){
   /* ★reload-all は上の noHandle の判定で決めるので、ここでは触らない（上書きしてしまう） */
   /* ★↻ 前回のファイルを開く・🔓 も保存中は押せなくする（読み込みが保存中の中身を差し替える） */
   /* ★読み込み中は 💾・🆕・⑦ の書き換えも押せなくする（📂・↻ 前回のファイルは押せる＝後から選んだ方を使う） */
-  var loadActs = ['save-all','save-kaisyuchi','save-anken','new-anken','wipe','import','demo','drop-old'];
-  ['save-all','save-kaisyuchi','save-anken','open-jigyou','open-kaisyuchi',
+  var loadActs = ['save-all','save-kaisyuchi','save-anken','new-anken','wipe','import','demo','drop-old','open-folder'];
+  /* 📁 フォルダごと開く は、フォルダを選べるブラウザでだけ出す（2026-12-15） */
+  var fol = document.querySelectorAll('.filebar [data-act="open-folder"]');
+  for (var fo = 0; fo < fol.length; fo++) fol[fo].style.display = hasDirPicker() ? '' : 'none';
+  ['open-folder','save-all','save-kaisyuchi','save-anken','open-jigyou','open-kaisyuchi',
    'open-anken','new-anken','wipe','import','demo','drop-old','reopen','grant-write'].forEach(function(act){
     var list = document.querySelectorAll('[data-act="' + act + '"]');
     var off = !!busy || (loading && loadActs.indexOf(act) >= 0);
@@ -17404,6 +17602,7 @@ function bindEvents(){
     /* ファイル */
     if (act === 'reopen')        { reopenAll(id); return; }   /* v0.5.0：まだ開けていない他のファイルもまとめて */
     if (act === 'grant-write')    { grantWritePerm(); return; }
+    if (act === 'open-folder')    { openFolder(); return; }   /* 2026-12-15：フォルダを1回選んで3つとも開く */
     if (act === 'open-jigyou')    { pickAndRead('jigyou'); return; }
     if (act === 'open-kaisyuchi') { pickAndRead('kaisyuchi'); return; }
     /* ★上書きの許可は、このクリックの直後に取る（あとで取ろうとしても間に合わない） */
