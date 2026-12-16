@@ -105,9 +105,39 @@ html.fz-xl #guideCard h3{font-size:18px}
 .sumband .s.wk b{color:var(--accent)}
 .sumband .go{font-size:12px;color:var(--accent-w);white-space:nowrap}
 
+/* ---------- サイドバー（左）：事業を国・県・市町ごとに選ぶ／⑦ 設定・データ・⑧ マスタ（閲覧） ----------
+   右（.shell-main）に「選択中の事業」の帯・①〜⑥ のタブ・中身。画面を下へ送っても、サイドバーとタブは残る（position:sticky）。
+   サイドバーの地の色は .shell の背景で下まで塗る（サイドバーの箱そのものは中身の高さ＝画面より長いときだけ中を送る） */
+.shell{display:flex;align-items:flex-start;min-height:calc(100vh - 90px);
+  background:linear-gradient(to right,#e3e9f0 0,#e3e9f0 231px,var(--line) 231px,var(--line) 232px,transparent 232px)}
+.shell-main{flex:1 1 auto;min-width:0}
+.side{flex:0 0 232px;width:232px;box-sizing:border-box;position:sticky;top:0;max-height:100vh;overflow-y:auto;
+  padding:10px 9px 16px 8px;font-size:13px}
+html.fz-l .side{max-height:calc(100vh / 1.15)}
+html.fz-xl .side{max-height:calc(100vh / 1.3)}
+html.fz-l .shell{min-height:calc(100vh / 1.15 - 90px)}
+html.fz-xl .shell{min-height:calc(100vh / 1.3 - 90px)}
+.side-h{font-size:13px;font-weight:700;color:var(--accent);margin:2px 2px 6px;padding-bottom:3px;border-bottom:2px solid var(--accent-w)}
+.side-g{margin:0 0 6px}
+.side-gh{display:flex;align-items:center;gap:5px;width:100%;text-align:left;font:inherit;font-size:13px;font-weight:700;color:var(--ink);
+  background:none;border:0;padding:6px 2px;cursor:pointer}
+.side-gh:hover{background:#d6dee8}
+.side-gh .cnt{margin-left:auto;font-weight:400;font-size:12px;color:var(--sub);white-space:nowrap}
+.side-it,.side-nav button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;line-height:1.4;color:var(--ink);background:#fff;
+  border:1px solid var(--line);border-radius:4px;padding:8px 8px;margin:0 0 4px;cursor:pointer;overflow-wrap:anywhere;min-height:38px}
+.side-it:hover,.side-nav button:hover{background:#eef5fc;border-color:var(--accent-w)}
+.side-it[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.side-nav button[aria-selected="true"]{background:#fff;border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent);color:var(--accent);font-weight:700}
+.side-none{font-size:12px;color:var(--sub);margin:0 2px 6px;line-height:1.5}
+.side-sep{height:0;border-top:1px solid var(--line);margin:12px 0 10px}
+.side.flash{box-shadow:inset 0 0 0 3px #f2b84b}
+/* 送った先（区切りの見出し・表の箱）が、固定したタブの下に隠れないようにする */
+.sechead,.card{scroll-margin-top:58px}
+
 /* ---------- タブ ---------- */
 .tabbar{display:flex;gap:2px;overflow-x:auto;background:#d6dee8;
   border-bottom:2px solid var(--accent);padding:0 6px;
+  position:sticky;top:0;z-index:20;   /* ①〜⑥ のタブは、下へ送っても画面の上に残す（高さ 49px＝.bulkbar の top と同じ値） */
   -webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .tabbar button{flex:0 0 auto;white-space:nowrap;min-height:42px;padding:0 13px;
   border:1px solid var(--line);border-bottom:none;background:#eef2f7;color:var(--sub);
@@ -323,7 +353,7 @@ fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 
 .prog span{display:block;height:100%;background:var(--ok)}
 .addrow{display:grid;grid-template-columns:1fr 150px 1fr auto;gap:6px;align-items:end}
 /* 一括操作バー（選択があるときだけ出す） */
-.bulkbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:end;
+.bulkbar{position:sticky;top:49px;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:end;
   background:#eef5fc;border:1px solid #a9c4de;border-radius:5px;padding:8px 10px;margin-bottom:10px}
 .bulkbar b{color:var(--accent);align-self:center}
 /* 行内編集の部品 */
@@ -542,6 +572,11 @@ fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 
 }
 
 /* ---------- スマホ（375px） ---------- */
+/* 狭い画面：サイドバーを上に置く（横に並べない） */
+@media (max-width:900px){
+  .shell{display:block;background:none}
+  .side{position:static;width:auto;max-height:none;background:#e3e9f0;border-bottom:1px solid var(--line)}
+}
 @media (max-width:540px){
   main{padding:8px}
   .card{padding:10px}
@@ -588,9 +623,21 @@ fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 
 
   <div class="warnbox" id="dataWarn" hidden style="margin:0;border-radius:0;border-left:0;border-right:0"></div>
 
+  <div class="shell">
+  <aside class="side" id="side" aria-label="事業を選ぶ・設定">
+    <div class="side-h">事業を選ぶ</div>
+    <div id="sideJigyou"></div>
+    <div class="side-sep"></div>
+    <div class="side-h">設定・マスタ</div>
+    <div class="side-nav" id="sideNav">
+      <button type="button" data-tab="settei" aria-selected="false">⑦ 設定・データ</button>
+      <button type="button" data-tab="master" aria-selected="false">⑧ マスタ（閲覧）</button>
+    </div>
+  </aside>
+  <div class="shell-main">
+
   <div class="bar" id="projBar">
     <span class="lbl">選択中の事業：</span><strong id="projBarName">未選択</strong>
-    <select id="projSelect" aria-label="事業を切り替え"></select>
     <span class="sumband" id="sumBand" title="クリックでタスクタブへ">
       <span class="lbl">タスク</span>
       <span class="s od">期限切れ<b id="sumOverdue">0</b></span>
@@ -607,8 +654,6 @@ fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 
     <button type="button" role="tab" data-tab="kousho"   aria-selected="false">④ 交渉記録</button>
     <button type="button" role="tab" data-tab="task"     aria-selected="false">⑤ タスク</button>
     <button type="button" role="tab" data-tab="chouhyou" aria-selected="false">⑥ 帳票</button>
-    <button type="button" role="tab" data-tab="settei"   aria-selected="false">⑦ 設定・データ</button>
-    <button type="button" role="tab" data-tab="master"   aria-selected="false">⑧ マスタ（閲覧）</button>
   </nav>
 
   <main>
@@ -1087,6 +1132,9 @@ fieldset.fs legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 
     </section>
 
   </main>
+
+  </div><!-- /.shell-main -->
+  </div><!-- /.shell -->
 
   <div class="modal" id="modal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true">
@@ -2537,7 +2585,7 @@ var BUILTIN_INTRO = {
      食い違うと、settings.js を消した端末だけ v0.3 相当の説明に戻ってしまう。 */
   'jigyou':['「📁 フォルダごと開く」で共有フォルダを選ぶと、先方の <b>事業.xlsx</b>・<b>買収地データ.xlsx</b> と <b>用地案件データ.xlsx</b> がまとめて開きます（1つずつ開くときは「📂」のボタン。用地案件データがまだ無いとき＝組織で最初の1台だけ「🆕 案件データを新規作成」）。',
             '本ツールで作る契約・交渉記録・タスクは <b>用地案件データ.xlsx</b> に入ります（共有フォルダに1つだけ置きます）。',
-            '扱う事業は、下の一覧の行を押して選びます（上の「選択中の事業」の一覧でも選べます）。以降のタブは、選んだ事業だけを表示します。',
+            '扱う事業は、左の「事業を選ぶ」から選びます（国・県・市町ごとに並んでいます。下の一覧の行を押しても選べます）。以降のタブは、選んだ事業だけを表示します。',
             '事業の行の「特約」で、所有権移転時期の特約・契約書の書式（公社（県単・市町）／国）・施行者と丙・予算科目・伺書の件名・税務署との事前協議を入れます（事業名・施行者など 事業.xlsx の項目は先方ツールで直します）。',
             '先方の 事業.xlsx に無い事業は「＋ 事業を登録」で入力できます（「当方入力」の印。用地案件データ.xlsx に保存し、先方の Excel は書き換えません）。'],
   'tochi':['選んだ事業の登記データと買収地データを結合して表示します。',
@@ -9374,7 +9422,7 @@ function nextAction(){
   }
   /* ③ 事業が選ばれていない */
   if (!curProject()) {
-    return { msg:'扱う事業を選びます。', detail:'画面上の「選択中の事業」から選ぶと、以降のタブが切り替わります。',
+    return { msg:'扱う事業を選びます。', detail:'左の「事業を選ぶ」から選ぶと、② 〜 ⑥ のタブがその事業の分になります。',
              label:'事業を選ぶ', act:'focus-proj' };
   }
   var p = curProject();
@@ -9459,8 +9507,8 @@ var GUIDE_STEPS = [
   { sel:'[data-act="open-folder"]', alt:'[data-act="open-kaisyuchi"]', tab:'jigyou', title:'① ファイルを開く',
     body:'「📁 フォルダごと開く」で共有フォルダを選ぶと、<b>事業.xlsx</b>・<b>買収地データ.xlsx</b>・<b>用地案件データ.xlsx</b> がまとめて開きます（契約は用地案件データに保存されます）。' +
          '1つずつ開くときは「📂」のボタン。用地案件データがまだ無いとき（組織で最初の1台）だけ「🆕 案件データを新規作成」。2台目からのPCは 🆕 を押しません。' },
-  { sel:'#projSelect', tab:'jigyou', title:'② 事業を選ぶ',
-    body:'扱う事業を選びます（下の一覧の行を押しても選べます）。以降のタブは、選んだ事業のぶんだけを表示します。' },
+  { sel:'#side', tab:'jigyou', title:'② 事業を選ぶ',
+    body:'左の「事業を選ぶ」から、扱う事業を選びます（国・県・市町ごとに並んでいます。下の一覧の行を押しても選べます）。以降のタブは、選んだ事業のぶんだけを表示します。' },
   { sel:'[data-tab="tochi"]', tab:'jigyou', title:'③ 登記・買収地を確認する',
     body:'筆ごとの地番・地積・関係者を確認し、「登記補足」に不動産番号などを入力します。<br>' +
          '足りないときは、先方のツールで登録して保存 → ここで「↻ 読み直す」。' },
@@ -9555,6 +9603,7 @@ function fontSizeSet(k){
 function renderAll(){
   renderFileBar();
   renderProjBar();
+  renderSide();
   renderSummary();
   renderJigyou();
   renderTochi();
@@ -9757,11 +9806,58 @@ function renderDataWarn(){
 function renderProjBar(){
   var p = curProject();
   $('projBarName').textContent = p ? (p.keiyaku || p.co) : '未選択';
-  var s = $('projSelect');
-  s.innerHTML = ['<option value="">（未選択）</option>'].concat(sortedJigyou().map(function(x){
-    return '<option value="' + esc(x.co) + '"' + (x.co === STATE.local.selProject ? ' selected' : '') + '>' + esc(x.co) + '</option>';
-  })).join('');
-  s.hidden = STATE.xl.jigyou.length === 0;
+}
+
+/* ---- サイドバー：事業を、事業区分（国＝国債・県＝県単・市町）ごとに並べて選ぶ ----
+   国・県・市町の3つは、事業が無くても見出しを出す（選ぶ先がいつも同じ場所にある）。受託・そのほかの区分・区分なしは、事業があるときだけ出す。
+   並びは sortedJigyou（① の一覧と同じ）。見出しを押すとたたむ（SIDE_FOLD＝この回だけ。たたんでも、選択中の事業は出したままにする） */
+var SIDE_KUBUN = [{ key:'国債', name:'国（国債）' }, { key:'県単', name:'県（県単）' }, { key:'市町', name:'市町' }];
+var SIDE_NO_KUBUN = '区分なし';
+var SIDE_FOLD = {};
+function sideGroups(list){
+  var out = SIDE_KUBUN.map(function(k){ return { key:k.key, name:k.name, items:[] }; });
+  var at = {};
+  out.forEach(function(g, i){ at[g.key] = i; });
+  (list || []).forEach(function(p){
+    var k = String((p && p.kubun) || '').trim();
+    if (at[k] === undefined) { at[k] = out.length; out.push({ key:k, name:k || SIDE_NO_KUBUN, items:[] }); }
+    out[at[k]].items.push(p);
+  });
+  return out;
+}
+function sideJigyouHtml(list, sel, fold){
+  fold = fold || {};
+  if (!list || !list.length) return '<p class="side-none">事業をまだ読み込んでいません。ファイルを開くと、ここに国・県・市町ごとに並びます。</p>';
+  return sideGroups(list).map(function(g){
+    var shut = !!fold[g.key];
+    var items = shut ? g.items.filter(function(p){ return p.co === sel; }) : g.items;
+    return '<div class="side-g">' +
+      '<button type="button" class="side-gh" data-act="side-fold" data-id="' + esc(g.key) + '" aria-expanded="' + (shut ? 'false' : 'true') + '">' +
+        (shut ? '▸' : '▾') + ' ' + esc(g.name) + '<span class="cnt">' + g.items.length + ' 件</span></button>' +
+      items.map(function(p){
+        return '<button type="button" class="side-it" data-act="side-pick" data-id="' + esc(p.co) + '"' + (p.co === sel ? ' aria-current="true"' : '') +
+          ' title="' + esc(p.keiyaku || p.co) + '">' + esc(p.co) + '</button>';
+      }).join('') +
+      (!g.items.length ? '<p class="side-none">（事業なし）</p>' : '') +
+    '</div>';
+  }).join('');
+}
+function renderSide(){
+  var box = $('sideJigyou');
+  if (!box) return;
+  box.innerHTML = sideJigyouHtml(sortedJigyou(), STATE.local.selProject, SIDE_FOLD);
+}
+/** 「次にやること」の「事業を選ぶ」：サイドバーを見える所へ出し、少しの間だけ枠を光らせる */
+var SIDE_FLASH_T = null;
+function sideFlash(){
+  var sd = $('side');
+  if (!sd) return;
+  try {
+    if (sd.scrollIntoView) sd.scrollIntoView({ block:'nearest' });
+    sd.classList.add('flash');
+    if (SIDE_FLASH_T) clearTimeout(SIDE_FLASH_T);
+    SIDE_FLASH_T = setTimeout(function(){ try { sd.classList.remove('flash'); } catch (e2) {} }, 1800);
+  } catch (e3) {}
 }
 
 function renderSummary(){
@@ -10729,10 +10825,15 @@ function renderRouteBox(p){
 
 /* ---------------- タブ ---------------- */
 function switchTab(name){
-  var tabs = $('tabbar').querySelectorAll('button[data-tab]');
-  for (var i = 0; i < tabs.length; i++) {
-    tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-tab') === name ? 'true' : 'false');
-  }
+  /* ①〜⑥ は上のタブ（#tabbar）、⑦⑧ は左のサイドバー（#sideNav）。どちらも data-tab で画面を切り替える */
+  ['tabbar', 'sideNav'].forEach(function(barId){
+    var bar = $(barId);
+    if (!bar || typeof bar.querySelectorAll !== 'function') return;
+    var tabs = bar.querySelectorAll('button[data-tab]');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-tab') === name ? 'true' : 'false');
+    }
+  });
   var panels = document.querySelectorAll('.panel');
   for (var j = 0; j < panels.length; j++) panels[j].classList.remove('active');
   var el = $('panel-' + name);
@@ -17937,9 +18038,11 @@ function diagnose(){
 /* ===== 11. イベントと起動 ===== */
 
 function bindEvents(){
-  $('tabbar').addEventListener('click', function(e){
-    var b = e.target.closest ? e.target.closest('button[data-tab]') : null;
-    if (b) switchTab(b.getAttribute('data-tab'));
+  ['tabbar', 'sideNav'].forEach(function(barId){
+    $(barId).addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button[data-tab]') : null;
+      if (b) switchTab(b.getAttribute('data-tab'));
+    });
   });
   $('sumBand').addEventListener('click', function(){ switchTab('task'); });
 
@@ -17977,12 +18080,6 @@ function bindEvents(){
     if (!t || t.tagName !== 'TR' || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     t.click();
-  });
-  $('projSelect').addEventListener('change', function(){
-    STATE.local.selProject = this.value;
-    TASK_UI.land = '';
-    if (this.value) genTasksForProject(this.value);
-    save(); renderAll();
   });
 
   /* 設定（文字） */
@@ -18240,7 +18337,9 @@ function bindEvents(){
     if (act === 'guide-next')  { GUIDE_I++; guideShow(); return; }
     if (act === 'guide-prev')  { GUIDE_I--; guideShow(); return; }
     if (act === 'guide-end')   { guideEnd(true); return; }
-    if (act === 'focus-proj')  { try { $('projSelect').focus(); } catch (e2) {} return; }
+    if (act === 'focus-proj')  { sideFlash(); return; }
+    if (act === 'side-pick')   { pickProject(id); return; }
+    if (act === 'side-fold')   { SIDE_FOLD[id] = !SIDE_FOLD[id]; renderSide(); return; }
     if (act === 'go-keiyaku')  { switchTab('keiyaku'); return; }
     if (act === 'go-task')     { switchTab('task'); return; }
     if (act === 'go-chouhyou') { switchTab('chouhyou'); return; }
